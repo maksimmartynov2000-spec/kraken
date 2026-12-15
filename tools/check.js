@@ -22,9 +22,9 @@ fs.mkdirSync(SITE, { recursive: true });
 const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const put = (build) => {
   fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build));
-  for (const f of ['manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
+  for (const f of ['manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'sw.js']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
 };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const p = path.join(SITE, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!p.startsWith(SITE) || !fs.existsSync(p)) { res.writeHead(404); res.end(); return; }
@@ -121,9 +121,44 @@ async function fixture(browser) {
   };
 }
 
+// ---------- поддельный сервер уведомлений (push/worker.js) ----------
+const PUSH = 'https://kraken-push.maksimmartynov2000.workers.dev';
+async function pushRoute(pushLog, route) {
+  const req = route.request();
+  const pcors = Object.assign({}, CORS, { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' });
+  if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: pcors });
+  const u = new URL(req.url());
+  const body = req.postData() ? JSON.parse(req.postData()) : null;
+  pushLog.push({ path: u.pathname, body });
+  const send = (status, b) => route.fulfill({ status, headers: Object.assign({ 'Content-Type': 'application/json' }, pcors), body: JSON.stringify(b) });
+  if (u.pathname === '/api/key') return send(200, { publicKey: 'BBI4YsIZgcs3OVV9GzqP3eNus-X3VgydGkZTd_7gbSC25ySyEUjhmDqyQUsA11cqxSzjG7pN78y7RVtK8LMqZ7s' });
+  if (body && body.token !== TOKEN) return send(401, { error: 'token' });
+  if (u.pathname === '/api/test' && !pushLog.some((x) => x.path === '/api/subscribe')) return send(404, { error: 'device' });
+  return send(200, { ok: true });
+}
+// подписка и цифра на иконке в Chromium без настоящей службы уведомлений — заглушки
+const PUSH_STUB = () => {
+  window.__badgeLog = [];
+  // headless Chromium всегда отвечает «запрещено» — разрешение подменяем: сначала «не спрашивали», после вопроса — «разрешено»
+  let perm = 'default';
+  window.Notification = function () {};
+  Object.defineProperty(window.Notification, 'permission', { get: () => perm });
+  window.Notification.requestPermission = () => { perm = 'granted'; window.__asked = true; return Promise.resolve(perm); };
+  navigator.setAppBadge = (n) => { window.__badgeLog.push(n); return Promise.resolve(); };
+  navigator.clearAppBadge = () => { window.__badgeLog.push(0); return Promise.resolve(); };
+  if (window.PushManager) {
+    let sub = null;
+    const mk = () => ({ endpoint: 'https://web.push.apple.com/QTEST', toJSON: () => ({ endpoint: 'https://web.push.apple.com/QTEST', keys: { p256dh: 'BPk', auth: 'au' } }), unsubscribe: () => { sub = null; window.__unsub = true; return Promise.resolve(true); } });
+    PushManager.prototype.getSubscription = function () { return Promise.resolve(sub); };
+    PushManager.prototype.subscribe = function (o) { window.__subOpts = { uvo: o.userVisibleOnly, keyLen: o.applicationServerKey.length }; sub = mk(); return Promise.resolve(sub); };
+  }
+};
+
 async function newPage(browser, repo, opts) {
-  const ctx = await browser.newContext(Object.assign({ deviceScaleFactor: 1, hasTouch: true }, opts));
+  const { pushLog, ...rest } = opts || {};
+  const ctx = await browser.newContext(Object.assign({ deviceScaleFactor: 1, hasTouch: true, serviceWorkers: 'block' }, rest));
   await ctx.route('https://api.github.com/**', (r) => ghRoute(repo, r));
+  if (pushLog) { await ctx.route(PUSH + '/**', (r) => pushRoute(pushLog, r)); await ctx.addInitScript(PUSH_STUB); }
   const page = await ctx.newPage();
   page.errs = [];
   page.on('pageerror', (e) => page.errs.push(String(e)));
@@ -266,6 +301,61 @@ async function layoutCheck(page, name, w) {
     ok(/Свет/.test(await page.textContent('main')) && await page.isVisible('.hero svg'), 'Кракен: паспорт, уход, рисунок');
     await page.click('[data-theme-set="dark"]');
     ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'тема переключается');
+    ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; '));
+    await ctx.close();
+  }
+
+  // ---------- уведомления, цифра на иконке, без интернета ----------
+  if (!DATA) {
+    console.log('Уведомления:');
+    const repo = makeRepo(files);
+    const pushLog = [];
+    const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 }, serviceWorkers: 'allow', permissions: ['notifications'], pushLog });
+    await login(page, url);
+    ok(await page.isVisible('main [data-act="push-on"]'), 'на «Сегодня» — карточка «Включить уведомления»');
+    await layoutCheck(page, 'iphone15 карточка уведомлений', 393);
+    await page.screenshot({ path: path.join(WORK, 'push-card.png') });
+    await page.click('main .card [data-act="push-on"]');
+    ok(await until(() => pushLog.some((x) => x.path === '/api/subscribe')), 'подписка ушла на сервер');
+    const sub = (pushLog.find((x) => x.path === '/api/subscribe') || {}).body || {};
+    ok(sub.token === TOKEN && /^d[a-z0-9]+$/.test(sub.device) && sub.sub && sub.sub.endpoint === 'https://web.push.apple.com/QTEST', 'в подписке — ключ, номер устройства и адрес');
+    ok(await page.evaluate(() => window.__asked === true), 'разрешение спрошено по нажатию');
+    ok(await page.evaluate(() => window.__subOpts && window.__subOpts.uvo === true && window.__subOpts.keyLen === 65), 'ключ сервера передан в подписку (65 байт)');
+    await page.waitForFunction(() => window.__k.pushState() === 'on', null, { timeout: 5000 }).catch(() => {});
+    ok(await page.evaluate(() => window.__k.pushState()) === 'on', 'уведомления включены');
+    await page.waitForTimeout(300);
+    ok(!(await page.isVisible('main [data-act="push-on"]')), 'карточка «Включить» исчезла');
+    ok(await page.evaluate(() => window.__badge) === 3, 'на иконке — 3 (заданий не отмечено)');
+    await page.click('[data-task="fan"] [data-act="toggle"]');
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => window.__badge === 2 && window.__badgeLog[window.__badgeLog.length - 1] === 2), 'отметил задание — на иконке 2');
+    await page.click('[data-tab="plant"]');
+    ok(/Уведомления\s*включены/.test(await page.textContent('main')), 'в «Кракене» — «Уведомления: включены»');
+    await page.click('[data-act="push-test"]');
+    ok(await until(() => pushLog.some((x) => x.path === '/api/test' && x.body.device === sub.device)), '«Прислать проверочное» — запрос на сервер');
+    await page.screenshot({ path: path.join(WORK, 'push-on.png'), fullPage: true });
+    await page.click('[data-act="push-off"]');
+    ok(await until(() => pushLog.some((x) => x.path === '/api/unsubscribe')), '«Выключить» — сервер забыл устройство');
+    await page.waitForFunction(() => window.__k.pushState() === 'off', null, { timeout: 5000 }).catch(() => {});
+    ok(await page.evaluate(() => window.__unsub === true && window.__k.pushState() === 'off'), 'подписка на устройстве снята');
+    ok(await page.evaluate(() => window.__badgeLog[window.__badgeLog.length - 1] === 0), 'цифра на иконке убрана');
+    await page.click('[data-tab="today"]');
+    await page.click('main [data-act="push-hide"]');
+    await page.waitForTimeout(200);
+    ok(!(await page.isVisible('main [data-act="push-on"]')), '«Не сейчас» — карточка скрыта');
+
+    console.log('Без интернета:');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 }).catch(() => {});
+    ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'служебный файл (sw.js) работает');
+    await ctx.setOffline(true);
+    repo.offline = true;
+    await page.reload().catch(() => {});
+    await page.waitForSelector('.task', { timeout: 8000 }).catch(() => {});
+    ok((await page.$$('.task')).length === 3, 'без интернета приложение открывается, задания на месте');
+    ok(await page.isVisible('#tabbar'), 'меню на месте');
+    await ctx.setOffline(false);
     ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; '));
     await ctx.close();
   }

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-15·c0984712">
+<meta name="app-build" content="2026-12-16·6c442312">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -916,6 +916,11 @@
       h += `<div class="card"><h2>Первый разбор впереди</h2><p>Сфоткайте Кракена — Claude посмотрит фото и пришлёт задания.</p>${when ? `<div class="banner info">${esc(when)}</div>` : ''}</div>`;
     }
 
+    if (pushState() === 'off' && !store.get('pushHide', false)) {
+      h += `<div class="card"><h2>Уведомления</h2><p>Напомню сфоткать Кракена в 9:00, если фото ещё нет, и скажу, когда разбор готов. На иконке — сколько заданий осталось.</p>
+        <div class="btns"><button type="button" class="btn" data-act="push-on">Включить</button><button type="button" class="btn ghost" data-act="push-hide">Не сейчас</button></div></div>`;
+    }
+
     const cols = [];
     if (day) cols.push(tasksBlock(D, day));
     // фото дня
@@ -1026,6 +1031,7 @@
       <div class="set"><span>Тема</span></div>
       <div class="seg" role="group" aria-label="Тема">${[['auto', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, v]) => `<button type="button" data-theme-set="${k}" aria-pressed="${t === k}">${v}</button>`).join('')}</div>
       <div class="set" style="margin-top:12px"><span>Ключ GitHub</span><span class="muted">${esc(tk)}</span></div>
+      ${pushSettings()}
       <div class="set"><span>Отправка</span><span class="muted">${S.queue.length ? 'ждут отправки: ' + S.queue.length : 'всё отправлено'}</span></div>
       <div class="set"><span>Версия</span><span class="muted" id="ver">${esc(BUILD || '—')}</span></div>
       <div class="btns" style="margin-top:8px"><button type="button" class="btn soft" data-act="checkupd">Проверить обновление</button><button type="button" class="btn ghost" data-act="logout">Сменить ключ</button></div>
@@ -1090,6 +1096,7 @@
       if (ch.done[id] && navigator.vibrate) navigator.vibrate(10);
       await saveChecks(date, ch);
       render();
+      updateBadge();
     } else if (act === 'day') { scrolls.diary = window.scrollY; diaryDay = t.dataset.day; render(); window.scrollTo(0, 0); }
     else if (act === 'back') { diaryDay = null; render(); window.scrollTo(0, scrolls.diary || 0); }
     else if (act === 'care') t.classList.toggle('open');
@@ -1097,6 +1104,10 @@
     else if (act === 'logout') { if (confirm('Сменить ключ GitHub? Фото и отметки на устройстве останутся.')) { token = ''; store.del('token'); render(); } }
     else if (act === 'checkupd') { if (!UPD_ON) { toast('Проверка работает только на сайте'); return; } toast('Проверяю…', 1200); const f = await updCheck(true); if (!f) toast('Это последняя версия'); }
     else if (act === 'collage') shareCollage();
+    else if (act === 'push-on') pushOn();
+    else if (act === 'push-off') pushOff();
+    else if (act === 'push-test') pushTest();
+    else if (act === 'push-hide') { store.set('pushHide', true); render(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'tok') login();
@@ -1284,30 +1295,127 @@
     window.addEventListener('online', () => updCheck(true));
   }
 
+  // ================= уведомления и цифра на иконке =================
+  // Сервер kraken-push (папка push/, Cloudflare Worker) раз в 10 минут смотрит в kraken-data и шлёт уведомления:
+  // в 9:00 — если за сегодня нет фото, после разбора в 11:53 — «разбор готов» с числом заданий на иконке.
+  // На iPhone уведомления работают только у приложения, открытого с экрана «Домой» (iOS 16.4+).
+  const PUSH_API = window.KRAKEN_PUSH || 'https://kraken-push.maksimmartynov2000.workers.dev';
+  const PU = { busy: false };
+  const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  function deviceId() {
+    let d = store.get('device', '');
+    if (!d) { d = 'd' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); store.set('device', d); }
+    return d;
+  }
+  function pushState() {
+    if (!pushSupported()) return isIOS && !standalone() ? 'home' : 'no';
+    if (Notification.permission === 'denied') return 'denied';
+    return store.get('push', false) && Notification.permission === 'granted' ? 'on' : 'off';
+  }
+  function pushSettings() {
+    const st = pushState();
+    const txt = { on: 'включены', off: 'выключены', denied: 'запрещены', home: 'только с экрана «Домой»', no: 'не поддерживаются' }[st];
+    let h = `<div class="set"><span>Уведомления</span><span class="muted">${txt}</span></div>`;
+    if (st === 'on') h += '<div class="btns" style="margin:0 0 10px"><button type="button" class="btn soft" data-act="push-test">Прислать проверочное</button><button type="button" class="btn ghost" data-act="push-off">Выключить</button></div>';
+    else if (st === 'off') h += '<div class="btns" style="margin:0 0 10px"><button type="button" class="btn soft" data-act="push-on">Включить уведомления</button></div>';
+    else if (st === 'denied') h += '<p class="hint" style="margin:0 0 10px">Разрешить можно в Настройках iPhone: Уведомления → Kraken.</p>';
+    else if (st === 'home') h += '<p class="hint" style="margin:0 0 10px">Откройте Kraken со значка на экране «Домой» — там появится кнопка.</p>';
+    return h;
+  }
+  async function pushApi(path, body) {
+    const r = await fetch(PUSH_API + path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || 'push ' + r.status); e.status = r.status; throw e; }
+    return j;
+  }
+  const b64uBytes = (s) => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+  const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('service worker')), 10000))]);
+  async function pushOn() {
+    if (PU.busy) return;
+    PU.busy = true;
+    try {
+      // разрешение — сразу по нажатию, иначе iPhone не покажет вопрос
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { toast(perm === 'denied' ? 'Запрещено. Разрешить: Настройки → Уведомления → Kraken' : 'Уведомления не включены'); return; }
+      const reg = await swReady();
+      const { publicKey } = await pushApi('/api/key');
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(publicKey) });
+      await pushApi('/api/subscribe', { device: deviceId(), token, sub: sub.toJSON() });
+      store.set('push', true);
+      toast('Уведомления включены');
+      updateBadge();
+    } catch (e) {
+      toast(e.status === 401 ? 'Сервер не принял ключ GitHub' : 'Не получилось включить уведомления. Проверьте интернет и попробуйте ещё раз', 3500);
+    } finally { PU.busy = false; lastHtml = ''; render(); }
+  }
+  async function pushOff() {
+    try {
+      const reg = await swReady();
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe();
+      await pushApi('/api/unsubscribe', { device: deviceId(), token }).catch(() => {});
+    } catch (e) { /* выключаем у себя в любом случае */ }
+    store.set('push', false);
+    if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+    toast('Уведомления выключены');
+    lastHtml = ''; render();
+  }
+  async function pushTest() {
+    try {
+      await pushApi('/api/test', { device: deviceId(), token });
+      toast('Отправил — уведомление придёт через пару секунд');
+    } catch (e) {
+      if (e.status === 404) { store.set('push', false); lastHtml = ''; render(); toast('Сервер не знает это устройство — включите уведомления ещё раз', 3500); }
+      else toast('Не получилось отправить. Проверьте интернет');
+    }
+  }
+  // цифра на иконке: сколько заданий последнего разбора ещё не отмечено
+  function updateBadge() {
+    if (!navigator.setAppBadge || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const D = latestDay(); const day = D && S.days[D];
+    const done = D ? checksFor(D).done || {} : {};
+    const n = day && day.tasks ? day.tasks.filter((t) => !done[t.id]).length : 0;
+    window.__badge = n;
+    (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+  }
+  // служебный файл: открытие без интернета и приём уведомлений
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // подписку могли удалить (переустановка приложения): тогда честно показываем «выключены»
+    if (store.get('push', false) && pushSupported()) {
+      navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()).then((sub) => { if (!sub) { store.set('push', false); lastHtml = ''; render(); } }).catch(() => {});
+    }
+  }
+
   // ================= запуск =================
   let lastRefresh = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     if (UPD_ON) updCheck(true);
-    if (token && Date.now() - lastRefresh > 60000) { lastRefresh = Date.now(); refresh(true); }
+    if (token && Date.now() - lastRefresh > 60000) { lastRefresh = Date.now(); refresh(true).then(updateBadge); }
     else flush();
   });
   window.addEventListener('online', () => { S.online = true; flush(); });
   // раз в 10 минут — свежие данные (вдруг Claude уже написал разбор)
-  setInterval(() => { if (token && document.visibilityState === 'visible' && !viewerOpen) refresh(true); }, 600000);
+  setInterval(() => { if (token && document.visibilityState === 'visible' && !viewerOpen) refresh(true).then(updateBadge); }, 600000);
 
   (async () => {
     render();
     if (!token) return;
     await loadCached();
     render();
+    updateBadge();
     lastRefresh = Date.now();
     await refresh(true);
+    updateBadge();
   })();
 
   // для проверок (tools/check.js)
   window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy };
-  window.__k = { S, get I() { return I; }, flush, refresh, get flushing() { return flushing; } };
+  window.__k = { S, get I() { return I; }, flush, refresh, get flushing() { return flushing; }, pushState };
 })();
 </script>
 </body>
