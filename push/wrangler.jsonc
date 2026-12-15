@@ -1,0 +1,13 @@
+// «Kraken push» — уведомления приложения Kraken (worker.js). Выкладка: cd push && npx wrangler@4.158.0 deploy
+// Адрес: https://kraken-push.maksimmartynov2000.workers.dev — бесплатный тариф Workers и KV.
+{
+  "name": "kraken-push",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // раз в 10 минут: напоминание про фото с 9:00 и «разбор готов» с 11:50 по Бали (UTC+8)
+  "triggers": { "crons": ["*/10 * * * *"] },
+  // подписки устройств, ключ GitHub, ключи VAPID, что сегодня уже отправлено
+  "kv_namespaces": [{ "binding": "KV", "id": "3beea11c01f0462bb0154f212075597e" }]
+}
