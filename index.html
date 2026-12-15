@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-11-22·8c426d7d">
+<meta name="app-build" content="2026-12-15·c0984712">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -10,39 +10,64 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Приложение">
+<meta name="apple-mobile-web-app-title" content="Kraken">
 <meta name="format-detection" content="telephone=no">
-<title>Приложение</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Kraken</title>
 <!--
-  Шаблон небольшого веб-приложения. Всё в одном файле, без внешних библиотек.
-  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py,
-  а приложение сравнивает её со свежим index.html на сайте и обновляется само (блок «Самообновление» ниже).
+  «Kraken» — уход за алоэ Кракеном. Всё в одном файле, без внешних библиотек.
+  Данные (фото, задания Claude, отметки) — в закрытом репозитории kraken-data, доступ по ключу GitHub,
+  который хранится только на устройстве. Формат данных — CLAUDE.md в kraken-data.
+  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py.
 -->
 <style>
   :root {
     --bg: #f2f2f7;
     --card: #ffffff;
+    --card2: #f7f7fa;
     --text: #1c1c1e;
     --muted: #6c6c70;
     --line: #d8d8de;
     --accent: #1f8a4c;
+    --accent-soft: #e3f4e9;
     --accent-text: #ffffff;
     --field: #ffffff;
-    --shadow: 0 1px 3px rgba(0, 0, 0, .06), 0 4px 16px rgba(0, 0, 0, .04);
-    --radius: 18px;
-    --gap: 20px;
+    --bar: rgba(249, 249, 251, .92);
+    --ok: #248a3d;
+    --warn: #c56a00;
+    --bad: #d70015;
+    --info: #0a6fd6;
+    --ok-bg: #e5f6e9;
+    --warn-bg: #fff2df;
+    --bad-bg: #ffe5e7;
+    --info-bg: #e3effc;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .05);
+    --radius: 16px;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #000000;
       --card: #1c1c1e;
+      --card2: #2c2c2e;
       --text: #f2f2f7;
       --muted: #a1a1a8;
       --line: #38383c;
       --accent: #30c26a;
+      --accent-soft: #15301f;
       --accent-text: #00210d;
       --field: #2c2c2e;
+      --bar: rgba(22, 22, 24, .9);
+      --ok: #30d158;
+      --warn: #ffb340;
+      --bad: #ff6961;
+      --info: #5eb1ff;
+      --ok-bg: #15301f;
+      --warn-bg: #3a2a10;
+      --bad-bg: #3d1517;
+      --info-bg: #10263f;
       --shadow: none;
       color-scheme: dark;
     }
@@ -50,12 +75,23 @@
   :root[data-theme="dark"] {
     --bg: #000000;
     --card: #1c1c1e;
+    --card2: #2c2c2e;
     --text: #f2f2f7;
     --muted: #a1a1a8;
     --line: #38383c;
     --accent: #30c26a;
+    --accent-soft: #15301f;
     --accent-text: #00210d;
     --field: #2c2c2e;
+    --bar: rgba(22, 22, 24, .9);
+    --ok: #30d158;
+    --warn: #ffb340;
+    --bad: #ff6961;
+    --info: #5eb1ff;
+    --ok-bg: #15301f;
+    --warn-bg: #3a2a10;
+    --bad-bg: #3d1517;
+    --info-bg: #10263f;
     --shadow: none;
     color-scheme: dark;
   }
@@ -66,255 +102,1119 @@
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+    font: 19px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     min-height: 100vh;
     min-height: 100dvh;
   }
   main {
-    max-width: 680px;
+    max-width: 760px;
     margin: 0 auto;
-    padding: 28px 20px 48px;
+    padding: calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 96px) calc(env(safe-area-inset-left) + 16px);
   }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-  h1 { font-size: 34px; line-height: 1.15; margin: 0; letter-spacing: -.01em; }
-  h2 { font-size: 22px; line-height: 1.25; margin: 0 0 12px; }
-  p { margin: 0 0 14px; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  h2 { font-size: 22px; line-height: 1.25; margin: 0 0 10px; letter-spacing: -.01em; }
+  h3 { font-size: 19px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
   p:last-child { margin-bottom: 0; }
   .muted { color: var(--muted); }
+  .small { font-size: 16px; }
 
-  .card {
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 24px;
-    margin-bottom: var(--gap);
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 6px 4px 18px; }
+  .top .sub { font-size: 16px; color: var(--muted); margin-top: 4px; }
+  .iconbtn {
+    flex-shrink: 0; width: 44px; height: 44px; border-radius: 22px; border: 0;
+    background: var(--card); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow);
   }
+  .iconbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .iconbtn.spin svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
-  button, input, textarea, select { font: inherit; color: inherit; }
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px; }
+  .sec { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 6px 8px; }
+  .sec:first-child { margin-top: 0; }
+
   .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 52px;
-    padding: 12px 24px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--accent);
-    color: var(--accent-text);
-    font-weight: 600;
-    cursor: pointer;
-    touch-action: manipulation;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 50px; padding: 12px 20px; border: 0; border-radius: 14px;
+    background: var(--accent); color: var(--accent-text); font-weight: 600;
   }
-  .btn:active { opacity: .75; }
-  .btn.ghost { background: transparent; color: var(--accent); padding: 12px 14px; }
+  .btn:active, .iconbtn:active { opacity: .7; }
+  .btn.soft { background: var(--accent-soft); color: var(--accent); }
+  .btn.ghost { background: transparent; color: var(--accent); padding: 10px 12px; min-height: 44px; }
   .btn.wide { width: 100%; }
+  .btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btns .btn { flex: 1 1 160px; }
 
-  .theme {
-    display: inline-flex;
-    background: var(--field);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 3px;
-    flex-shrink: 0;
-  }
-  .theme button {
-    border: 0;
-    background: transparent;
-    min-width: 44px;
-    min-height: 40px;
-    border-radius: 9px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted);
-  }
-  .theme svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .theme svg .fill { fill: currentColor; stroke: none; }
-  .theme button[aria-pressed="true"] { color: var(--text); }
-  .theme button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+  /* состояние */
+  .status { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .dot { width: 12px; height: 12px; border-radius: 6px; flex-shrink: 0; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.watch, .dot.warn { background: var(--warn); } .dot.problem, .dot.bad { background: var(--bad); } .dot.info { background: var(--info); }
+  .status b { font-size: 20px; }
+  .when { font-size: 15px; color: var(--muted); margin-top: 10px; }
+  .banner { border-radius: 12px; padding: 12px 14px; font-size: 17px; margin: 12px 0 0; }
+  .banner.warn { background: var(--warn-bg); color: var(--text); }
+  .banner.info { background: var(--info-bg); }
+  .banner.bad { background: var(--bad-bg); }
 
-  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  /* задания */
+  .tasks { list-style: none; margin: 0; padding: 0; }
+  .task { border-top: 1px solid var(--line); }
+  .task:first-child { border-top: 0; }
+  .trow { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; }
+  .chk {
+    flex-shrink: 0; width: 44px; height: 44px; margin: -6px 0 -6px -8px; border: 0; background: transparent; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .chk i { width: 28px; height: 28px; border-radius: 14px; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, border-color .15s; }
+  .chk svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  .task.done .chk i { background: var(--accent); border-color: var(--accent); }
+  .task.done .chk svg { opacity: 1; }
+  .task.done .ttl { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(128,128,128,.6); }
+  .ttext { flex: 1; min-width: 0; }
+  .ttl { display: block; width: 100%; min-height: 44px; text-align: left; border: 0; background: transparent; padding: 8px 0 4px; margin-top: -8px; font-weight: 500; }
+  .tmore { font-size: 15px; color: var(--accent); margin-top: -4px; }
+  .tbody { display: none; padding: 0 0 14px 44px; font-size: 17px; }
+  .task.open .tbody { display: block; }
+  .tbody h4 { margin: 8px 0 2px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .tbody p { margin: 0 0 6px; white-space: pre-line; }
+  .tags { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 8px; background: var(--card2); color: var(--muted); margin-left: 6px; vertical-align: 2px; }
+  .progress { height: 6px; border-radius: 3px; background: var(--card2); overflow: hidden; margin: 2px 0 6px; }
+  .progress i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .2s; }
+
+  /* фото */
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tile { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--card2); border: 0; padding: 0; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .2s; }
+  .tile img.on { opacity: 1; }
+  .tile .st { position: absolute; right: 4px; bottom: 4px; width: 22px; height: 22px; border-radius: 11px; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .tile .st svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .tile .more { position: absolute; inset: 0; background: rgba(0,0,0,.45); color: #fff; font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+  .empty { font-size: 17px; color: var(--muted); padding: 6px 0 12px; }
+  .hint { font-size: 16px; color: var(--muted); margin: 12px 0 0; }
+  .hint b { color: var(--text); font-weight: 600; }
+
+  /* фото с пометками */
+  .ph { position: relative; border-radius: 12px; overflow: hidden; background: var(--card2); display: block; width: 100%; border: 0; padding: 0; }
+  .ph img { display: block; width: 100%; height: auto; min-height: 120px; }
+  .ph svg.mk { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .legend { list-style: none; margin: 10px 0 0; padding: 0; font-size: 17px; }
+  .legend li { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+  .num { flex-shrink: 0; width: 24px; height: 24px; border-radius: 12px; color: #fff; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .num.warn { background: #ff9f0a; } .num.bad { background: #ff453a; } .num.info { background: #0a84ff; } .num.ok { background: #30b158; }
+  .marked + .marked { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .marked .ph { max-width: 520px; }
+
+  .obs { list-style: none; margin: 0; padding: 0; }
+  .obs li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 17px; }
+  .obs li:first-child { border-top: 0; padding-top: 0; }
+  .obs .dot { margin-top: 7px; }
+
   textarea, input[type="text"] {
-    display: block;
-    width: 100%;
-    background: var(--field);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 14px 16px;
-    font-size: 19px; /* не меньше 16px — иначе iPhone приближает поле при вводе */
-    outline: none;
+    display: block; width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 14px; font-size: 18px; outline: none;
   }
-  textarea { min-height: 140px; resize: vertical; }
+  textarea { min-height: 110px; resize: vertical; }
   textarea:focus, input:focus { border-color: var(--accent); }
+  .saved { font-size: 15px; color: var(--muted); margin-top: 6px; min-height: 20px; }
 
-  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
-  .btn.big { font-size: 32px; font-weight: 500; min-width: 64px; padding: 6px 16px; }
-  .counter { font-size: 56px; font-weight: 700; line-height: 1; min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+  /* дневник */
+  .dcard { display: block; width: 100%; text-align: left; border: 0; }
+  .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .dhead b { font-size: 20px; }
+  .dhead span { font-size: 15px; color: var(--muted); white-space: nowrap; }
+  .dsum { font-size: 17px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--muted); }
+  .back { display: inline-flex; align-items: center; gap: 2px; border: 0; background: transparent; color: var(--accent); font-size: 19px; padding: 8px 8px 8px 0; min-height: 44px; margin-bottom: 4px; }
+  .back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
-  footer { text-align: center; font-size: 15px; color: var(--muted); margin-top: 32px; }
+  /* коллаж */
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ba figure { margin: 0; }
+  .ba .tile { aspect-ratio: 3 / 4; width: 100%; }
+  .ba figcaption { font-size: 15px; color: var(--muted); margin-top: 6px; text-align: center; }
+  .ba figcaption b { color: var(--text); }
+  .mosaic { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; grid-auto-flow: dense; gap: 6px; }
+  .mosaic .tile { aspect-ratio: auto; min-height: 0; }
+  .mosaic .tile:nth-child(6n+1) { grid-column: span 2; grid-row: span 2; }
+  .mosaic .tile::before { content: ""; display: block; padding-top: 100%; }
+  .mosaic .tile img { position: absolute; inset: 0; }
+  .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+  .strip figure { margin: 0; }
+  .strip figcaption { font-size: 13px; color: var(--muted); text-align: center; margin-top: 3px; }
+  .strip .tile { width: 100%; }
 
-  /* плашка «Вышла новая версия» */
+  /* Кракен */
+  .hero { display: flex; align-items: center; gap: 16px; }
+  .hero .aloe { width: 104px; height: 104px; flex-shrink: 0; background: linear-gradient(#eaf7ee, #c7e8d2); border-radius: 24px; }
+  .hero h2 { font-size: 28px; margin: 0; }
+  .hero p { margin: 2px 0 0; color: var(--muted); font-size: 17px; }
+  .kv { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 17px; }
+  .kv:first-child { border-top: 0; padding-top: 0; }
+  .kv:last-child { padding-bottom: 0; }
+  .kv .k { width: 92px; flex-shrink: 0; color: var(--muted); }
+  .kv .v { flex: 1; }
+  .kv .dot { margin-top: 7px; }
+  .care { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .citem { background: var(--card); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); border: 0; text-align: left; width: 100%; display: block; }
+  .citem .ch { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 4px; }
+  .citem .ch svg { width: 26px; height: 26px; flex-shrink: 0; }
+  .citem p { font-size: 17px; margin: 0; }
+  .citem .why { display: none; color: var(--muted); margin-top: 8px; }
+  .citem.open .why { display: block; }
+  .citem .tmore { margin-top: 6px; }
+  .ev { display: flex; gap: 12px; padding: 8px 0; font-size: 17px; border-top: 1px solid var(--line); }
+  .ev:first-child { border-top: 0; padding-top: 0; }
+  .ev .d { color: var(--muted); width: 84px; flex-shrink: 0; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .fact { background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .fact small { display: block; font-size: 14px; color: var(--muted); }
+  .fact b { font-size: 20px; }
+  .seg { display: flex; background: var(--card2); border-radius: 10px; padding: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; min-height: 44px; border-radius: 8px; font-size: 16px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
+  .set { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 17px; }
+  .set:first-child { border-top: 0; padding-top: 0; }
+  .set .muted { font-size: 16px; text-align: right; overflow-wrap: anywhere; }
+
+  /* вход */
+  .setup { max-width: 520px; margin: 8vh auto 0; text-align: center; }
+  .setup .aloe { width: 120px; height: 120px; background: linear-gradient(#eaf7ee, #c7e8d2); border-radius: 28px; margin-bottom: 12px; }
+  .setup .card { text-align: left; margin-top: 20px; }
+  .setup input { font-family: ui-monospace, Menlo, monospace; font-size: 16px; }
+  .err { color: var(--bad); font-size: 16px; margin-top: 8px; min-height: 22px; }
+
+  /* нижнее меню */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: flex; justify-content: center;
+    background: var(--bar); border-top: .5px solid var(--line);
+    -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .tabbar[hidden] { display: none; }
+  .tabbar .in { display: flex; width: 100%; max-width: 640px; }
+  .tabbar button {
+    flex: 1; border: 0; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 5px; min-height: 52px; font-size: 12px; font-weight: 500;
+  }
+  .tabbar svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar button[aria-current="page"] { color: var(--accent); }
+  .tabbar button[aria-current="page"] svg .f { fill: currentColor; }
+  .badge { position: absolute; margin-left: 22px; margin-top: -2px; min-width: 18px; height: 18px; border-radius: 9px; background: #ff3b30; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
+  .tabbar .ic { position: relative; display: flex; }
+
+  .net { font-size: 15px; color: var(--muted); text-align: center; margin: -8px 0 14px; }
+  .net b { color: var(--warn); font-weight: 600; }
+
+  /* просмотр фото */
+  #viewer { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; display: none; flex-direction: column; }
+  #viewer.on { display: flex; }
+  #viewer .vtop { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 6px calc(env(safe-area-inset-left) + 8px); }
+  #viewer .vtop button { border: 0; background: rgba(255,255,255,.14); color: #fff; min-height: 44px; min-width: 44px; border-radius: 22px; padding: 0 16px; font-size: 17px; font-weight: 600; }
+  #viewer .vcnt { font-size: 16px; color: rgba(255,255,255,.75); }
+  #viewer .slides { flex: 1; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+  #viewer .slides::-webkit-scrollbar { display: none; }
+  #viewer .slide { flex: 0 0 100%; width: 100%; scroll-snap-align: center; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 0 calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 12px); }
+  #viewer .ph { background: #111; max-width: min(100%, 900px); width: auto; }
+  #viewer .ph img { max-height: calc(100dvh - 190px); width: auto; max-width: 100%; margin: 0 auto; }
+  #viewer .cap { width: 100%; max-width: 900px; font-size: 17px; color: rgba(255,255,255,.85); padding-top: 12px; }
+  #viewer .cap .legend li { color: #fff; }
+  #viewer.nomk svg.mk { display: none; }
+
+  #toast {
+    position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%);
+    max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 14px; background: var(--text); color: var(--bg);
+    font-size: 17px; z-index: 101; opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  #toast.on { opacity: 1; }
   #updbar {
-    position: fixed;
-    left: 50%;
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    width: min(560px, calc(100% - 32px));
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 12px 12px 20px;
-    background: var(--card);
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, .18);
-    z-index: 100;
+    position: fixed; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(560px, calc(100% - 32px)); display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px;
+    background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 30px rgba(0,0,0,.18); z-index: 30;
   }
   #updbar span { flex: 1; line-height: 1.3; }
   #updbar small { display: block; color: var(--muted); font-size: 15px; }
-  #updbar .btn { min-height: 46px; padding: 10px 18px; }
-  #updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }
-
-  #toast {
-    position: fixed;
-    left: 50%;
-    top: calc(16px + env(safe-area-inset-top));
-    transform: translateX(-50%);
-    max-width: calc(100% - 32px);
-    padding: 12px 20px;
-    border-radius: 14px;
-    background: var(--text);
-    color: var(--bg);
-    font-size: 17px;
-    z-index: 101;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .25s;
-  }
-  #toast.on { opacity: 1; }
+  #updbar .btn { min-height: 44px; padding: 8px 16px; }
+  #updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (min-width: 700px) {
-    main { padding-top: 48px; }
+    main { padding-top: calc(env(safe-area-inset-top) + 32px); padding-left: calc(env(safe-area-inset-left) + 28px); padding-right: calc(env(safe-area-inset-right) + 28px); }
     h1 { font-size: 40px; }
-    .card { padding: 32px; }
+    .card { padding: 24px; }
+    .grid { grid-template-columns: repeat(6, 1fr); }
+    .care { grid-template-columns: 1fr 1fr; }
+    .mosaic { grid-template-columns: repeat(4, 1fr); }
+    .facts { grid-template-columns: repeat(4, 1fr); }
+    .tabbar button { flex-direction: row; justify-content: center; gap: 8px; font-size: 15px; min-height: 50px; }
+    .tabbar svg { width: 25px; height: 25px; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (min-width: 1100px) {
+    main { max-width: 1000px; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; }
+    .marked .ph { max-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Приложение</h1>
-    <div class="theme" role="group" aria-label="Тема">
-      <button type="button" data-theme-set="auto" title="Как в системе" aria-label="Как в системе"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="fill"/></svg></button>
-      <button type="button" data-theme-set="light" title="Светлая" aria-label="Светлая"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></button>
-      <button type="button" data-theme-set="dark" title="Тёмная" aria-label="Тёмная"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
-    </div>
-  </header>
+<main id="main" aria-live="polite"></main>
 
-  <section class="card">
-    <h2>Здравствуйте!</h2>
-    <p>Это стартовое приложение из шаблона. Замените этот текст и примеры ниже на своё.</p>
-    <p class="muted">Добавьте на экран «Домой»: «Поделиться» → «На экран „Домой“».</p>
-  </section>
+<nav class="tabbar" id="tabbar" hidden>
+  <div class="in">
+    <button type="button" data-tab="today"><span class="ic"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10.5"/><path d="M9.5 14.2l3.1 3.1 6-6.3"/></svg></span><span>Сегодня</span></button>
+    <button type="button" data-tab="diary"><span class="ic"><svg viewBox="0 0 28 28"><path d="M5 5.5h7a3 3 0 0 1 2 1v16a3 3 0 0 0-2-1H5z"/><path d="M23 5.5h-7a3 3 0 0 0-2 1v16a3 3 0 0 1 2-1h7z"/></svg></span><span>Дневник</span></button>
+    <button type="button" data-tab="gallery"><span class="ic"><svg viewBox="0 0 28 28"><rect x="4" y="4" width="11" height="11" rx="2.5"/><rect x="17.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="17.5" y="13" width="6.5" height="11" rx="2"/><rect x="4" y="17.5" width="11" height="6.5" rx="2"/></svg></span><span>Коллаж</span></button>
+    <button type="button" data-tab="plant"><span class="ic"><svg viewBox="0 0 28 28"><path d="M14 22c0-6 0-11 0-17"/><path d="M14 22c-1-5-4-9-8.5-11"/><path d="M14 22c1-5 4-9 8.5-11"/><path d="M14 22c-2-3-5-4-8-4"/><path d="M14 22c2-3 5-4 8-4"/><path d="M8 22h12l-1.5 3.5h-9z"/></svg></span><span>Кракен</span></button>
+  </div>
+</nav>
 
-  <section class="card">
-    <h2>Счётчик</h2>
-    <div class="row">
-      <button type="button" class="btn big" id="minus" aria-label="Меньше">−</button>
-      <div class="counter" id="count" aria-live="polite">0</div>
-      <button type="button" class="btn big" id="plus" aria-label="Больше">+</button>
-      <button type="button" class="btn ghost" id="reset">Сбросить</button>
-    </div>
-  </section>
+<div id="viewer" role="dialog" aria-modal="true" aria-label="Фото">
+  <div class="vtop">
+    <button type="button" data-v="close" aria-label="Закрыть">Готово</button>
+    <span class="vcnt" id="vcnt"></span>
+    <button type="button" data-v="marks" id="vmarks">Пометки: вкл</button>
+  </div>
+  <div class="slides" id="slides"></div>
+</div>
 
-  <section class="card">
-    <h2>Заметка</h2>
-    <label for="note">Сохраняется на этом устройстве</label>
-    <textarea id="note" placeholder="Напишите что-нибудь…"></textarea>
-    <p class="muted" style="margin-top:12px">Пока вы печатаете, приложение не обновится само — покажет кнопку «Обновить».</p>
-  </section>
-
-  <footer>Версия <span id="ver"></span> · <button type="button" class="btn ghost" id="checkupd" style="min-height:44px;font-size:15px;padding:6px 10px">проверить обновление</button></footer>
-</main>
+<input type="file" id="fcam" accept="image/*" capture="environment" class="vh" tabindex="-1" aria-hidden="true">
+<input type="file" id="fgal" accept="image/*" multiple class="vh" tabindex="-1" aria-hidden="true">
 <div id="toast" role="status" aria-live="polite"></div>
+<template id="aloe"><!--ALOE--><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="aloe" aria-hidden="true"><g transform="translate(256 352) rotate(-24)"><path d="M -21 0 C -22.05 -80.5, -18.85 -172.5, -11.5 -230 C -5.2 -165.6, 23.1 -87.4, 21 0 Z" fill="#2e7a43"/><path d="M 0 0 C -2.1 -92, -6.8999999999999995 -184, -11.5 -230" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.3" stroke-linecap="round"/><ellipse cx="-5.1" cy="-64.4" rx="2.2" ry="2.4" fill="rgba(220,240,200,.55)"/><ellipse cx="1.7" cy="-92.0" rx="1.9" ry="2.2" fill="rgba(220,240,200,.55)"/><ellipse cx="-5.9" cy="-119.6" rx="1.6" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-2.6" cy="-147.2" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="-8.1" cy="-174.8" rx="0.9" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(22)"><path d="M -21 0 C -22.05 -77.69999999999999, 5.970000000000001 -166.5, 13.32 -222 C 19.62 -159.84, 23.1 -84.36, 21 0 Z" fill="#2e7a43"/><path d="M 0 0 C -2.1 -88.80000000000001, 7.992 -177.60000000000002, 13.32 -222" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.3" stroke-linecap="round"/><ellipse cx="-3.2" cy="-62.2" rx="2.2" ry="2.4" fill="rgba(220,240,200,.55)"/><ellipse cx="5.7" cy="-88.8" rx="1.9" ry="2.2" fill="rgba(220,240,200,.55)"/><ellipse cx="0.8" cy="-115.4" rx="1.6" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="7.6" cy="-142.1" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="6.3" cy="-168.7" rx="0.9" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(3)"><path d="M -22 0 C -23.1 -91.69999999999999, -2.459999999999999 -196.5, 5.24 -262 C 11.84 -188.64, 24.200000000000003 -99.56, 22 0 Z" fill="#357f47"/><path d="M 0 0 C -2.2 -104.80000000000001, 3.144 -209.60000000000002, 5.24 -262" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.7" stroke-linecap="round"/><ellipse cx="-4.0" cy="-73.4" rx="2.3" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="4.5" cy="-104.8" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="-1.5" cy="-136.2" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="4.4" cy="-167.7" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="1.5" cy="-199.1" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(-58)"><path d="M -22 0 C -23.1 -71.75, -32.3 -153.75, -24.599999999999998 -205 C -18 -147.6, 24.200000000000003 -77.9, 22 0 Z" fill="#3c8d50"/><path d="M 0 0 C -2.2 -82, -14.759999999999998 -164, -24.599999999999998 -205" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.7" stroke-linecap="round"/><ellipse cx="-6.4" cy="-57.4" rx="2.3" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="-0.2" cy="-82.0" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="-9.6" cy="-106.6" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-7.9" cy="-131.2" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="-15.7" cy="-155.8" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(60)"><path d="M -22 0 C -23.1 -70, 16.3 -150, 24 -200 C 30.6 -144, 24.200000000000003 -76, 22 0 Z" fill="#3c8d50"/><path d="M 0 0 C -2.2 -80, 14.399999999999999 -160, 24 -200" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.7" stroke-linecap="round"/><ellipse cx="-2.6" cy="-56.0" rx="2.3" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="7.5" cy="-80.0" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="3.5" cy="-104.0" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="12.0" cy="-128.0" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="12.4" cy="-152.0" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(-38)"><path d="M -23 0 C -24.150000000000002 -75.25, -25.25 -161.25, -17.2 -215 C -10.3 -154.79999999999998, 25.3 -81.7, 23 0 Z" fill="#46985a"/><path d="M 0 0 C -2.3000000000000003 -86, -10.319999999999999 -172, -17.2 -215" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="8.0" stroke-linecap="round"/><ellipse cx="-6.0" cy="-60.2" rx="2.5" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="1.1" cy="-86.0" rx="2.1" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="-7.7" cy="-111.8" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-4.7" cy="-137.6" rx="1.4" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="-11.5" cy="-163.4" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(40)"><path d="M -23 0 C -24.150000000000002 -73.5, 8.750000000000002 -157.5, 16.8 -210 C 23.7 -151.2, 25.3 -79.8, 23 0 Z" fill="#46985a"/><path d="M 0 0 C -2.3000000000000003 -84, 10.08 -168, 16.8 -210" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="8.0" stroke-linecap="round"/><ellipse cx="-3.3" cy="-58.8" rx="2.5" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="6.6" cy="-84.0" rx="2.1" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="1.5" cy="-109.2" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="9.2" cy="-134.4" rx="1.4" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="8.2" cy="-159.6" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(-12)"><path d="M -20 0 C -21 -62.99999999999999, -12.399999999999999 -135, -5.3999999999999995 -180 C 0.6000000000000005 -129.6, 22 -68.4, 20 0 Z" fill="#56a868"/><path d="M 0 0 C -2 -72, -3.2399999999999998 -144, -5.3999999999999995 -180" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.0" stroke-linecap="round"/><ellipse cx="-4.5" cy="-50.4" rx="2.1" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="2.5" cy="-72.0" rx="1.8" ry="2.2" fill="rgba(220,240,200,.55)"/><ellipse cx="-4.1" cy="-93.6" rx="1.5" ry="2.0" fill="rgba(220,240,200,.55)"/><ellipse cx="-0.2" cy="-115.2" rx="1.2" ry="1.8" fill="rgba(220,240,200,.55)"/><ellipse cx="-4.5" cy="-136.8" rx="0.9" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(14)"><path d="M -19 0 C -19.95 -59.49999999999999, 0.15000000000000036 -127.5, 6.8 -170 C 12.5 -122.39999999999999, 20.900000000000002 -64.6, 19 0 Z" fill="#56a868"/><path d="M 0 0 C -1.9000000000000001 -68, 4.08 -136, 6.8 -170" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="6.6" stroke-linecap="round"/><ellipse cx="-3.3" cy="-47.6" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="4.3" cy="-68.0" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-0.7" cy="-88.4" rx="1.4" ry="2.0" fill="rgba(220,240,200,.55)"/><ellipse cx="4.7" cy="-108.8" rx="1.1" ry="1.8" fill="rgba(220,240,200,.55)"/><ellipse cx="2.7" cy="-129.2" rx="0.8" ry="1.7" fill="rgba(220,240,200,.55)"/></g><path d="M 150 340 L 362 340 L 340 468 Q 256 478 172 468 Z" fill="#dcbd8c"/><path d="M 151.7 350 Q 256 357 360.3 350" fill="none" stroke="#b8915a" stroke-width="9" stroke-linecap="round"/><path d="M 155.2 370 Q 256 377 356.8 370" fill="none" stroke="#c9a46d" stroke-width="9" stroke-linecap="round"/><path d="M 158.6 390 Q 256 397 353.4 390" fill="none" stroke="#b8915a" stroke-width="9" stroke-linecap="round"/><path d="M 162.0 410 Q 256 417 350.0 410" fill="none" stroke="#c9a46d" stroke-width="9" stroke-linecap="round"/><path d="M 165.5 430 Q 256 437 346.5 430" fill="none" stroke="#b8915a" stroke-width="9" stroke-linecap="round"/><path d="M 168.9 450 Q 256 457 343.1 450" fill="none" stroke="#c9a46d" stroke-width="9" stroke-linecap="round"/><path d="M 176.5 346 L 193.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 203.0 346 L 214.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 229.5 346 L 235.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 256.0 346 L 256.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 282.5 346 L 277.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 309.0 346 L 298.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 335.5 346 L 319.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 144 340 Q 256 356 368 340" fill="none" stroke="#a9824f" stroke-width="12" stroke-linecap="round"/></svg><!--/ALOE--></template>
 
 <script>
 (() => {
   'use strict';
 
-  // ---------- хранилище: localStorage может быть недоступен (частный режим) — тогда просто не сохраняем ----------
-  const APP_KEY = 'app-' + location.pathname.replace(/[^a-z0-9]+/gi, '-'); // у каждого приложения на github.io свой ключ
+  // ================= настройки =================
+  const OWNER = 'maksimmartynov2000-spec';
+  const REPO = 'kraken-data';
+  const BRANCH = 'main';
+  const API = (window.KRAKEN_API || 'https://api.github.com') + '/repos/' + OWNER + '/' + REPO;
+  const TZ = 'Asia/Makassar';        // Бали, UTC+8 без перевода часов
+  const ANALYSIS = [11, 53];         // ежедневный разбор Claude по расписанию
+  const MAX_SIDE = 1600;             // фото сжимаются до этой стороны
+  const NS = 'kraken:';
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const escBr = (s) => esc(s).replace(/\n/g, '<br>');
+
+  // ================= маленькое хранилище (localStorage) — настройки =================
   const store = {
-    get(k, def) { try { const v = localStorage.getItem(APP_KEY + ':' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-    set(k, v) { try { localStorage.setItem(APP_KEY + ':' + k, JSON.stringify(v)); } catch (e) { /* нет хранилища */ } }
+    get(k, def) { try { const v = localStorage.getItem(NS + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) { /* нет места */ } },
+    del(k) { try { localStorage.removeItem(NS + k); } catch (e) { /* ничего */ } }
   };
 
-  const $ = (s) => document.querySelector(s);
-  let toastTm = 0;
-  function toast(text, ms) {
-    const el = $('#toast');
-    el.textContent = text;
-    el.classList.add('on');
-    clearTimeout(toastTm);
-    toastTm = setTimeout(() => el.classList.remove('on'), ms || 2400);
-  }
+  // ================= IndexedDB: кэш данных, картинки, очередь отправки =================
+  const idb = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      if (!window.indexedDB) { rej(new Error('no idb')); return; }
+      const rq = indexedDB.open('kraken', 1);
+      rq.onupgradeneeded = () => { const db = rq.result; ['kv', 'img', 'queue'].forEach((s) => db.objectStoreNames.contains(s) || db.createObjectStore(s)); };
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error);
+    }));
+    const tx = async (store, mode, fn) => {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const t = db.transaction(store, mode); const s = t.objectStore(store);
+        const r = fn(s);
+        t.oncomplete = () => res(r && 'result' in r ? r.result : undefined);
+        t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+      });
+    };
+    const mem = { kv: new Map(), img: new Map(), queue: new Map() };   // если IndexedDB недоступна
+    const safe = (f, g) => async (...a) => { try { return await f(...a); } catch (e) { return g(...a); } };
+    return {
+      get: safe((st, k) => tx(st, 'readonly', (s) => s.get(k)), (st, k) => mem[st].get(k)),
+      put: safe((st, k, v) => tx(st, 'readwrite', (s) => s.put(v, k)), (st, k, v) => { mem[st].set(k, v); }),
+      del: safe((st, k) => tx(st, 'readwrite', (s) => s.delete(k)), (st, k) => { mem[st].delete(k); }),
+      all: safe((st) => tx(st, 'readonly', (s) => s.getAll()), (st) => [...mem[st].values()])
+    };
+  })();
 
-  // ---------- тема: как в системе / светлая / тёмная ----------
+  // ================= время по Бали =================
+  const fmtDate = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const fmtParts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  const baliDate = (d) => fmtDate.format(d || new Date());
+  const baliHMS = (d) => fmtParts.formatToParts(d || new Date()).filter((p) => p.type !== 'literal').map((p) => p.value).join('').replace(/^24/, '00');
+  const baliMinutes = () => { const h = baliHMS(); return +h.slice(0, 2) * 60 + +h.slice(2, 4); };
+  const dt = (s) => new Date(s + 'T12:00:00+08:00');
+  const ruLong = (s) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(dt(s));
+  const ruDay = (s) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, day: 'numeric', month: 'long' }).format(dt(s));
+  const ruShort = (s) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, day: 'numeric', month: 'short' }).format(dt(s)).replace('.', '');
+  const ruWd = (s) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, weekday: 'short' }).format(dt(s));
+  const daysBetween = (a, b) => Math.round((dt(b) - dt(a)) / 86400000);
+  const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+
+  // ================= тема =================
   function applyTheme(t) {
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
     else delete document.documentElement.dataset.theme;
-    document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === (t || 'auto'))));
   }
   applyTheme(store.get('theme', 'auto'));
-  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => {
-    store.set('theme', b.dataset.themeSet);
-    applyTheme(b.dataset.themeSet);
-  }));
 
-  // ---------- пример: счётчик ----------
-  let count = store.get('count', 0);
-  const showCount = () => { $('#count').textContent = count; store.set('count', count); };
-  $('#plus').addEventListener('click', () => { count++; showCount(); });
-  $('#minus').addEventListener('click', () => { count--; showCount(); });
-  $('#reset').addEventListener('click', () => { count = 0; showCount(); });
-  showCount();
+  let toastTm = 0;
+  function toast(text, ms) {
+    const el = $('#toast'); el.textContent = text; el.classList.add('on');
+    clearTimeout(toastTm); toastTm = setTimeout(() => el.classList.remove('on'), ms || 2400);
+  }
 
-  // ---------- пример: заметка (сохраняется при каждом вводе) ----------
-  const note = $('#note');
-  note.value = store.get('note', '');
-  note.addEventListener('input', () => store.set('note', note.value));
+  // ================= GitHub =================
+  let token = store.get('token', '');
+  class AuthError extends Error {}
+  async function gh(path, opt) {
+    opt = opt || {};
+    const headers = { Authorization: 'Bearer ' + token, Accept: opt.accept || 'application/vnd.github+json' };
+    if (opt.body) headers['Content-Type'] = 'application/json';
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tm = setTimeout(() => ctl && ctl.abort(), opt.timeout || 30000);
+    try {
+      const r = await fetch(API + path, { method: opt.method || 'GET', headers, body: opt.body, cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+      if (r.status === 401) throw new AuthError('auth');
+      return r;
+    } finally { clearTimeout(tm); }
+  }
+  const encPath = (p) => p.split('/').map(encodeURIComponent).join('/');
+  function b64utf8(s) {
+    const bytes = new TextEncoder().encode(s); let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  const blobB64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
+  async function blobRaw(sha) {
+    const r = await gh('/git/blobs/' + sha, { accept: 'application/vnd.github.raw+json' });
+    if (!r.ok) throw new Error('blob ' + r.status);
+    return r.blob();
+  }
 
-  // ---------- самообновление ----------
-  // В начале index.html лежит метка сборки <meta name="app-build">, её ставит tools/stamp.py.
-  // При открытии, при возврате в приложение и раз в 10 минут скачиваем начало свежего index.html (несколько КБ)
-  // и сравниваем метки. Нашлась новая сборка: если человек ничем не занят — перезагружаемся сразу,
-  // если занят (см. isBusy) — показываем плашку «Обновить».
+  // ================= данные =================
+  // I — указатель по дереву репозитория: путь → sha, фото по дням, разборы, отметки
+  let I = null;
+  const S = { plant: null, gallery: null, days: {}, checks: {}, queue: [], online: true, loaded: false, loading: false, err: '' };
+
+  function indexTree(tree) {
+    const X = { sha: {}, photos: {}, days: {}, checks: {} };
+    for (const t of tree) {
+      if (t.type !== 'blob') continue;
+      X.sha[t.path] = t.sha;
+      let m;
+      if ((m = t.path.match(/^photos\/(\d{4}-\d\d-\d\d)\/[^/]+\.(jpe?g|png|webp)$/i))) (X.photos[m[1]] = X.photos[m[1]] || []).push(t.path);
+      else if ((m = t.path.match(/^days\/(\d{4}-\d\d-\d\d)\.json$/))) X.days[m[1]] = t.path;
+      else if ((m = t.path.match(/^checks\/(\d{4}-\d\d-\d\d)\.json$/))) X.checks[m[1]] = t.path;
+    }
+    Object.values(X.photos).forEach((a) => a.sort());
+    return X;
+  }
+
+  async function getJSON(path) {
+    if (!I || !I.sha[path]) return null;
+    const sha = I.sha[path];
+    const c = await idb.get('kv', 'j:' + path);
+    if (c && c.sha === sha) return c.data;
+    const blob = await blobRaw(sha);
+    const data = JSON.parse(await blob.text());
+    await idb.put('kv', 'j:' + path, { sha, data });
+    return data;
+  }
+
+  async function loadQueue() { S.queue = (await idb.all('queue')) || []; S.queue.sort((a, b) => a.at - b.at); }
+
+  // сначала — сохранённое на устройстве, потом — свежее из GitHub
+  async function loadCached() {
+    const c = await idb.get('kv', 'state');
+    if (c) { I = c.I; S.plant = c.plant; S.gallery = c.gallery; S.days = c.days || {}; S.checks = c.checks || {}; S.loaded = true; }
+    await loadQueue();
+  }
+
+  async function refresh(quiet) {
+    if (S.loading || !token) return;
+    S.loading = true; setSpin(true);
+    try {
+      const r = await gh('/git/trees/' + BRANCH + '?recursive=1');
+      if (r.status === 404 || r.status === 403) throw new Error('norepo');
+      if (r.status === 409) { I = indexTree([]); }   // пустой репозиторий
+      else if (!r.ok) throw new Error('tree ' + r.status);
+      else I = indexTree((await r.json()).tree || []);
+      const [plant, gallery] = await Promise.all([getJSON('plant.json'), getJSON('gallery.json')]);
+      S.plant = plant; S.gallery = gallery;
+      const days = {}, checks = {};
+      await pool(Object.keys(I.days), 6, async (d) => { days[d] = await getJSON(I.days[d]); });
+      await pool(Object.keys(I.checks), 6, async (d) => { checks[d] = await getJSON(I.checks[d]); });
+      S.days = days; S.checks = checks; S.online = true; S.err = ''; S.loaded = true;
+      await idb.put('kv', 'state', { I, plant, gallery, days, checks, at: Date.now() });
+    } catch (e) {
+      if (e instanceof AuthError) { authFail(); return; }
+      if (e.message === 'norepo') S.err = 'Ключ работает, но не видит репозиторий kraken-data. Проверьте, что при создании ключа выбран именно он.';
+      S.online = false;
+      if (!quiet && S.loaded) toast('Нет связи — показываю сохранённое');
+    } finally {
+      S.loading = false; setSpin(false);
+    }
+    render();
+    flush();
+  }
+
+  async function pool(items, n, fn) {
+    const q = items.slice(); const run = async () => { while (q.length) { const x = q.shift(); try { await fn(x); } catch (e) { if (e instanceof AuthError) throw e; } } };
+    await Promise.all(Array.from({ length: Math.min(n, q.length) }, run));
+  }
+
+  // ================= отметки к заданиям =================
+  function checksFor(date) {
+    const q = S.queue.find((x) => x.id === 'checks:' + date);
+    if (q) return q.data;
+    return S.checks[date] || { date, done: {}, note: '' };
+  }
+  async function saveChecks(date, data) {
+    data = Object.assign({}, data, { date, updated: new Date().toISOString() });
+    const item = { id: 'checks:' + date, type: 'json', path: 'checks/' + date + '.json', data, at: Date.now() };
+    await idb.put('queue', item.id, item);
+    const i = S.queue.findIndex((x) => x.id === item.id);
+    if (i >= 0) S.queue[i] = item; else S.queue.push(item);
+    flushSoon(1500);
+  }
+
+  // ================= очередь отправки =================
+  let flushing = false, flushTm = 0;
+  const flushSoon = (ms) => { clearTimeout(flushTm); flushTm = setTimeout(flush, ms || 300); };
+  async function flush() {
+    if (flushing || !token) return;
+    await loadQueue();
+    if (!S.queue.length) { renderNet(); return; }
+    flushing = true; renderNet();
+    let changed = false;
+    try {
+      for (const q of S.queue.slice()) {
+        if (q.type === 'photo') {
+          const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', timeout: 90000, body: JSON.stringify({ message: 'Фото ' + q.path.slice(7), content: await blobB64(q.blob), branch: BRANCH }) });
+          if (r.ok) {
+            const j = await r.json();
+            const sha = j.content && j.content.sha;
+            if (sha && I) {
+              I.sha[q.path] = sha;
+              (I.photos[q.date] = I.photos[q.date] || []).push(q.path); I.photos[q.date].sort();
+              await idb.put('img', 'f:' + sha, q.blob);
+              const t = await idb.get('img', 't:q:' + q.id); if (t) await idb.put('img', 't:' + sha, t);
+            }
+          } else if (r.status !== 422) throw new Error('put ' + r.status);   // 422 — такой файл уже есть
+          await idb.del('queue', q.id); await idb.del('img', 't:q:' + q.id); changed = true;
+        } else if (q.type === 'json') {
+          const body = (sha) => JSON.stringify({ message: 'Отметки ' + q.path.slice(7, 17), content: b64utf8(JSON.stringify(q.data, null, 2) + '\n'), branch: BRANCH, sha: sha || undefined });
+          let sha = await currentSha(q.path);
+          let r = await gh('/contents/' + encPath(q.path), { method: 'PUT', body: body(sha) });
+          if (r.status === 409 || r.status === 422) { sha = await currentSha(q.path); r = await gh('/contents/' + encPath(q.path), { method: 'PUT', body: body(sha) }); }
+          if (!r.ok) throw new Error('put ' + r.status);
+          const j = await r.json();
+          if (I && j.content) I.sha[q.path] = j.content.sha, I.checks[q.data.date] = q.path;
+          S.checks[q.data.date] = q.data;
+          if (j.content) await idb.put('kv', 'j:' + q.path, { sha: j.content.sha, data: q.data });
+          const now = await idb.get('queue', q.id);
+          if (now && now.at === q.at) await idb.del('queue', q.id);   // пока отправляли, могли отметить ещё что-то
+          changed = true;
+        }
+      }
+      S.online = true;
+    } catch (e) {
+      if (e instanceof AuthError) { flushing = false; authFail(); return; }
+      S.online = false;
+    }
+    flushing = false;
+    await loadQueue();
+    if (changed && I) await idb.put('kv', 'state', { I, plant: S.plant, gallery: S.gallery, days: S.days, checks: S.checks, at: Date.now() });
+    if (changed) renderSoft(); else renderNet();
+  }
+  async function currentSha(path) {
+    const r = await gh('/contents/' + encPath(path) + '?ref=' + BRANCH);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('sha ' + r.status);
+    return (await r.json()).sha;
+  }
+
+  // ================= фото: сжатие и добавление =================
+  async function loadBitmap(file) {
+    if (window.createImageBitmap) { try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* ниже — через <img> */ } }
+    const url = URL.createObjectURL(file);
+    try {
+      return await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('img')); im.src = url; });
+    } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  }
+  async function shrink(src, side, quality) {
+    const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
+    const k = Math.min(1, side / Math.max(w0, h0));
+    const w = Math.round(w0 * k), h = Math.round(h0 * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
+    return new Promise((res) => c.toBlob(res, 'image/jpeg', quality));
+  }
+  const rnd = () => Math.random().toString(36).slice(2, 6);
+  async function addPhotos(files) {
+    files = [...files].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|heic|png)$/i.test(f.name));
+    if (!files.length) return;
+    let n = 0;
+    for (const f of files) {
+      try {
+        const bmp = await loadBitmap(f);
+        const blob = await shrink(bmp, MAX_SIDE, 0.85);
+        const thumb = await shrink(bmp, 360, 0.8);
+        if (bmp.close) bmp.close();
+        const now = new Date(), date = baliDate(now);
+        const id = 'p' + Date.now() + rnd();
+        const item = { id, type: 'photo', date, path: 'photos/' + date + '/' + baliHMS(now) + '-' + rnd() + '.jpg', blob, at: Date.now() };
+        await idb.put('queue', id, item);
+        await idb.put('img', 't:q:' + id, thumb);
+        S.queue.push(item); n++;
+      } catch (e) { toast('Не получилось прочитать фото'); }
+    }
+    if (n) { toast(n === 1 ? 'Фото добавлено' : 'Добавлено фото: ' + n); render(); flushSoon(200); }
+  }
+  $('#fcam').addEventListener('change', (e) => { addPhotos(e.target.files); e.target.value = ''; });
+  $('#fgal').addEventListener('change', (e) => { addPhotos(e.target.files); e.target.value = ''; });
+
+  // ================= картинки: загрузка по требованию =================
+  const urlMemo = new Map();
+  let imgActive = 0; const imgWait = [];
+  const imgSlot = () => imgActive < 4 ? (imgActive++, Promise.resolve()) : new Promise((r) => imgWait.push(r)).then(() => { imgActive++; });
+  const imgDone = () => { imgActive--; const n = imgWait.shift(); if (n) n(); };
+  // path: 'photos/…' или 'q:<id>' (ещё не отправлено); thumb — маленькая копия
+  async function imgUrl(path, thumb) {
+    const key = (thumb ? 't:' : 'f:') + path;
+    if (urlMemo.has(key)) return urlMemo.get(key);
+    const p = (async () => {
+      let blob;
+      if (path.startsWith('q:')) {
+        const id = path.slice(2);
+        blob = thumb ? await idb.get('img', 't:q:' + id) : null;
+        if (!blob) { const q = S.queue.find((x) => x.id === id) || await idb.get('queue', id); blob = q && q.blob; }
+      } else {
+        const sha = I && I.sha[path];
+        if (!sha) throw new Error('нет файла');
+        blob = await idb.get('img', (thumb ? 't:' : 'f:') + sha);
+        if (!blob) {
+          let full = await idb.get('img', 'f:' + sha);
+          if (!full) {
+            await imgSlot();
+            try { full = new Blob([await (await blobRaw(sha)).arrayBuffer()], { type: 'image/jpeg' }); } finally { imgDone(); }
+            await idb.put('img', 'f:' + sha, full);
+          }
+          blob = full;
+          if (thumb) { try { const b = await loadBitmap(full); blob = await shrink(b, 360, 0.8); await idb.put('img', 't:' + sha, blob); } catch (e) { blob = full; } }
+        }
+      }
+      if (!blob) throw new Error('нет фото');
+      return URL.createObjectURL(blob);
+    })();
+    urlMemo.set(key, p);
+    p.catch(() => urlMemo.delete(key));
+    return p;
+  }
+
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); hydrateOne(e.target); } }), { rootMargin: '300px' }) : null;
+  function hydrate(root) { $$('[data-img]', root || document).forEach((el) => { if (el.dataset.h) return; el.dataset.h = '1'; if (io) io.observe(el); else hydrateOne(el); }); }
+  async function hydrateOne(el) {
+    const img = $('img', el); if (!img) return;
+    try {
+      img.src = await imgUrl(el.dataset.img, el.dataset.thumb === '1');
+      await (img.decode ? img.decode().catch(() => {}) : null);
+      img.classList.add('on');
+      if (el.dataset.mk) drawMarks(el, img);
+    } catch (e) { el.classList.add('broken'); }
+  }
+
+  // ================= пометки на фото =================
+  const TONE = { warn: '#ff9f0a', bad: '#ff453a', info: '#0a84ff', ok: '#30b158' };
+  function marksOf(path) {
+    for (const d of Object.keys(S.days).sort().reverse()) { const m = S.days[d] && S.days[d].marks; if (m && m[path] && m[path].length) return m[path]; }
+    return null;
+  }
+  function drawMarks(el, img) {
+    const marks = marksOf(el.dataset.img); if (!marks) return;
+    const W = 1000, H = Math.round(1000 * (img.naturalHeight || 4) / (img.naturalWidth || 3));
+    const sw = 9, halo = 16, br = 38;
+    let s = `<svg class="mk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
+    marks.forEach((m, i) => {
+      const c = TONE[m.tone] || TONE.warn; let bx, by;
+      if (m.type === 'arrow') {
+        const x1 = m.x1 * W, y1 = m.y1 * H, x2 = m.x2 * W, y2 = m.y2 * H;
+        const a = Math.atan2(y2 - y1, x2 - x1), L = 44;
+        const hx = (k) => (x2 - L * Math.cos(a + k)).toFixed(1) + ',' + (y2 - L * Math.sin(a + k)).toFixed(1);
+        const line = `M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} M${hx(0.45)} L${x2.toFixed(1)},${y2.toFixed(1)} L${hx(-0.45)}`;
+        s += `<path d="${line}" fill="none" stroke="#fff" stroke-width="${halo}" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`
+          + `<path d="${line}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        bx = x1; by = y1;
+      } else if (m.type === 'box') {
+        const x = m.x * W, y = m.y * H, w = m.w * W, h = m.h * H;
+        s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="none" stroke="#fff" stroke-width="${halo}" opacity=".85"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="none" stroke="${c}" stroke-width="${sw}"/>`;
+        bx = x; by = y;
+      } else {
+        const cx = m.cx * W, cy = m.cy * H, rx = m.rx * W, ry = (m.ry == null ? m.rx : m.ry) * H;
+        s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff" stroke-width="${halo}" opacity=".85"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${c}" stroke-width="${sw}"/>`;
+        bx = cx - rx * 0.72; by = cy - ry * 0.72;
+      }
+      bx = Math.min(W - br - 4, Math.max(br + 4, bx)); by = Math.min(H - br - 4, Math.max(br + 4, by));
+      s += `<circle cx="${bx}" cy="${by}" r="${br}" fill="${c}" stroke="#fff" stroke-width="6"/><text x="${bx}" y="${by + 15}" text-anchor="middle" font-size="44" font-weight="700" fill="#fff" font-family="-apple-system,system-ui,sans-serif">${i + 1}</text>`;
+    });
+    s += '</svg>';
+    const old = $('svg.mk', el); if (old) old.remove();
+    el.insertAdjacentHTML('beforeend', s);
+  }
+  function legend(marks) {
+    return '<ol class="legend">' + marks.map((m, i) => `<li><span class="num ${esc(m.tone || 'warn')}">${i + 1}</span><span>${escBr(m.text)}</span></li>`).join('') + '</ol>';
+  }
+
+  // ================= разметка: кусочки =================
+  const ICON = {
+    refresh: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
+    cam: '<svg viewBox="0 0 24 24"><path d="M3.5 8.5a2 2 0 0 1 2-2h2l1.6-2.2h5.8L16.5 6.5h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>',
+    pics: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
+    back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    share: '<svg viewBox="0 0 24 24"><path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M6 11H5a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 5 21h14a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 19 11h-1"/></svg>'
+  };
+  const CARE_ICON = {
+    sun: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="5" fill="#ffcc00"/><g stroke="#ffb300" stroke-width="2.2" stroke-linecap="round"><path d="M13 2.5v3M13 20.5v3M2.5 13h3M20.5 13h3M5.6 5.6l2.1 2.1M18.3 18.3l2.1 2.1M5.6 20.4l2.1-2.1M18.3 7.7l2.1-2.1"/></g></svg>',
+    drop: '<svg viewBox="0 0 26 26"><path d="M13 3c4 5 7 8.5 7 12a7 7 0 0 1-14 0c0-3.5 3-7 7-12z" fill="#33a1ff"/></svg>',
+    soil: '<svg viewBox="0 0 26 26"><path d="M3 16h20v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#8d6e4a"/><circle cx="8" cy="19" r="1.3" fill="#c9b08d"/><circle cx="14" cy="20" r="1.1" fill="#c9b08d"/><circle cx="18.5" cy="18.5" r="1.3" fill="#c9b08d"/><path d="M13 16V8M13 11c-2-3-5-3-6-2 1 2 3 3 6 2zM13 9c2-3 5-3 6-2-1 2-3 3-6 2z" fill="#3c9a55" stroke="#3c9a55" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    pot: '<svg viewBox="0 0 26 26"><path d="M4 8h18l-2.4 14H6.4z" fill="#d9784a"/><rect x="3" y="6" width="20" height="4" rx="1.5" fill="#c4643a"/><circle cx="13" cy="20" r="1.3" fill="#7a3a1f"/></svg>',
+    leaf: '<svg viewBox="0 0 26 26"><path d="M5 21C5 11 11 5 22 4c0 11-6 17-17 17z" fill="#46a35e"/><path d="M5 21L15 11" stroke="#e8f6ea" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    no: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9" fill="none" stroke="#ff453a" stroke-width="2.6"/><path d="M6.8 19.2L19.2 6.8" stroke="#ff453a" stroke-width="2.6"/></svg>'
+  };
+  const STATUS_TXT = { ok: 'Всё хорошо', watch: 'Наблюдаем', problem: 'Нужна помощь' };
+
+  // фото-плитка: path — путь в репозитории или 'q:<id>'
+  function tile(path, opts) {
+    opts = opts || {};
+    const pend = path.startsWith('q:');
+    const st = pend ? `<span class="st" title="Ждёт отправки">${ICON.clock}</span>` : (opts.sent ? `<span class="st" title="Отправлено">${ICON.check}</span>` : '');
+    return `<button type="button" class="tile" data-img="${esc(path)}" data-thumb="1" data-open="${esc(opts.group || '')}" data-i="${opts.i || 0}" aria-label="Открыть фото"><img alt="">${st}${opts.more ? `<span class="more">+${opts.more}</span>` : ''}</button>`;
+  }
+  function markedPhoto(path, group, i) {
+    const m = marksOf(path) || [];
+    return `<div class="marked"><button type="button" class="ph" data-img="${esc(path)}" data-mk="1" data-open="${esc(group)}" data-i="${i}" aria-label="Открыть фото с пометками"><img alt=""></button>${legend(m)}</div>`;
+  }
+
+  // группы фото для просмотра: имя → [{path, cap}]
+  const groups = {};
+  function group(name, list) { groups[name] = list; return name; }
+
+  function photosOf(date) {
+    const sent = (I && I.photos[date]) || [];
+    const pend = S.queue.filter((q) => q.type === 'photo' && q.date === date).map((q) => 'q:' + q.id);
+    return sent.concat(pend);
+  }
+  function allDates() {
+    const set = new Set(Object.keys(S.days));
+    if (I) Object.keys(I.photos).forEach((d) => set.add(d));
+    S.queue.forEach((q) => q.type === 'photo' && set.add(q.date));
+    return [...set].sort().reverse();
+  }
+  const latestDay = () => { const ds = Object.keys(S.days).filter((d) => S.days[d]).sort(); return ds.length ? ds[ds.length - 1] : null; };
+  const dayNo = (date) => S.plant && S.plant.since ? daysBetween(S.plant.since, date) + 1 : null;
+
+  function tasksBlock(date, day) {
+    const tasks = (day && day.tasks) || [];
+    if (!tasks.length) return '';
+    const ch = checksFor(date); const done = ch.done || {};
+    const n = tasks.filter((t) => done[t.id]).length;
+    return `<div class="card" data-date="${esc(date)}">
+      <div class="dhead"><h2 style="margin:0">Задания</h2><span>${n} из ${tasks.length}</span></div>
+      <div class="progress"><i style="width:${Math.round(100 * n / tasks.length)}%"></i></div>
+      <ul class="tasks">${tasks.map((t) => `<li class="task${done[t.id] ? ' done' : ''}" data-task="${esc(t.id)}">
+        <div class="trow">
+          <button type="button" class="chk" data-act="toggle" role="checkbox" aria-checked="${done[t.id] ? 'true' : 'false'}" aria-label="Сделано: ${esc(t.title)}"><i>${ICON.check}</i></button>
+          <div class="ttext"><button type="button" class="ttl" data-act="expand" aria-expanded="false">${esc(t.title)}</button>
+          ${t.how || t.why ? '<div class="tmore">Как и почему</div>' : ''}</div>
+        </div>
+        <div class="tbody">${t.how ? `<h4>Как</h4><p>${esc(t.how)}</p>` : ''}${t.why ? `<h4>Почему</h4><p>${esc(t.why)}</p>` : ''}</div>
+      </li>`).join('')}</ul>
+      ${day.rules ? `<div class="banner warn">${escBr(day.rules)}</div>` : ''}
+    </div>`;
+  }
+  function noteBlock(date) {
+    const ch = checksFor(date);
+    return `<div class="card"><h2>Заметка для Claude</h2>
+      <label for="note-${esc(date)}" class="vh">Заметка</label>
+      <textarea id="note-${esc(date)}" data-note="${esc(date)}" placeholder="Что заметили, что сделали, вопрос — Claude прочитает при следующем разборе">${esc(ch.note || '')}</textarea>
+      <div class="saved" data-saved="${esc(date)}"></div></div>`;
+  }
+  function obsBlock(day) {
+    if (!day || !day.observations || !day.observations.length) return '';
+    return `<div class="card"><h2>Что видит Claude</h2><ul class="obs">${day.observations.map((o) => `<li><span class="dot ${esc(o.tone || 'info')}"></span><span>${escBr(o.text)}</span></li>`).join('')}</ul></div>`;
+  }
+  function marksBlock(day, gname) {
+    if (!day || !day.marks) return '';
+    const paths = Object.keys(day.marks).filter((p) => I && I.sha[p] && day.marks[p].length);
+    if (!paths.length) return '';
+    group(gname, paths.map((p) => ({ path: p, cap: '' })));
+    return `<div class="card"><h2>Пометки на фото</h2>${paths.map((p, i) => markedPhoto(p, gname, i)).join('')}</div>`;
+  }
+  function statusCard(date, day, extra) {
+    const st = day.status || 'ok';
+    return `<div class="card"><div class="status"><span class="dot ${esc(st)}"></span><b>${esc(day.statusText || STATUS_TXT[st] || '')}</b></div>
+      <p>${escBr(day.summary || '')}</p>${extra || ''}</div>`;
+  }
+
+  // ================= экраны =================
+  let tab = sessionStorage.getItem(NS + 'tab') || 'today';
+  let diaryDay = null;
+  const scrolls = {};
+
+  function setTab(t) {
+    if (t === tab && t === 'diary' && diaryDay) { diaryDay = null; render(); window.scrollTo(0, 0); return; }
+    scrolls[tab + (diaryDay || '')] = window.scrollY;
+    tab = t; try { sessionStorage.setItem(NS + 'tab', t); } catch (e) { /* ничего */ }
+    render();
+    window.scrollTo(0, scrolls[tab + (diaryDay || '')] || 0);
+  }
+  $$('#tabbar [data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  function header(title, sub, withRefresh) {
+    return `<div class="top"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${withRefresh ? `<button type="button" class="iconbtn${S.loading ? ' spin' : ''}" data-act="refresh" aria-label="Обновить">${ICON.refresh}</button>` : ''}</div>`;
+  }
+  function netLine() {
+    const pend = S.queue.length;
+    if (!S.online) return `<div class="net" id="net"><b>Нет связи</b> — показываю сохранённое${pend ? ` · ждут отправки: ${pend}` : ''}</div>`;
+    if (pend) return `<div class="net" id="net">Отправляю${flushing ? '…' : ''} · в очереди: ${pend}</div>`;
+    return '<div class="net" id="net" hidden></div>';
+  }
+  function renderNet() { const el = $('#net'); if (el) el.outerHTML = netLine(); }
+  function setSpin(on) { const b = $('[data-act="refresh"]'); if (b) b.classList.toggle('spin', on); }
+
+  function viewToday() {
+    const today = baliDate();
+    const D = latestDay(); const day = D ? S.days[D] : null;
+    const n = dayNo(today);
+    let h = header('Сегодня', cap(ruLong(today)) + (n ? ` · день ${n} с Кракеном` : ''), true) + netLine();
+
+    if (S.err) h += `<div class="banner bad" style="margin-bottom:16px">${esc(S.err)}</div>`;
+    if (!S.loaded) return h + '<div class="card"><p class="muted">Загружаю…</p></div>';
+
+    // когда следующий разбор
+    const todayPhotos = photosOf(today);
+    let when = '';
+    if (D !== today) {
+      const before = baliMinutes() < ANALYSIS[0] * 60 + ANALYSIS[1];
+      when = before
+        ? `Следующий разбор — сегодня около 12:00. ${todayPhotos.length ? 'Фото уже есть ✓' : 'Сфоткайте Кракена до этого времени.'}`
+        : (todayPhotos.length ? 'Claude смотрит сегодняшние фото — разбор появится здесь, обычно к 12:30.' : 'Сегодня фото ещё нет — сфоткайте, Claude посмотрит при следующем разборе.');
+    }
+    if (day) {
+      const label = D === today ? '' : `<div class="when">Разбор от ${ruDay(D)}</div>`;
+      h += statusCard(D, day, label + (when ? `<div class="banner info">${esc(when)}</div>` : ''));
+    } else {
+      h += `<div class="card"><h2>Первый разбор впереди</h2><p>Сфоткайте Кракена — Claude посмотрит фото и пришлёт задания.</p>${when ? `<div class="banner info">${esc(when)}</div>` : ''}</div>`;
+    }
+
+    const cols = [];
+    if (day) cols.push(tasksBlock(D, day));
+    // фото дня
+    const gname = group('today', todayPhotos.map((p) => ({ path: p, cap: 'Сегодня' })));
+    cols.push(`<div class="card"><div class="dhead"><h2 style="margin:0">Фото дня</h2><span>${todayPhotos.length ? todayPhotos.length + ' ' + plural(todayPhotos.length, 'фото', 'фото', 'фото') : ''}</span></div>
+      <div style="height:10px"></div>
+      ${todayPhotos.length ? `<div class="grid">${todayPhotos.map((p, i) => tile(p, { group: gname, i, sent: !p.startsWith('q:') })).join('')}</div><div style="height:12px"></div>` : '<p class="empty">Сегодня фото ещё нет. Лучше 2–4 снимка при дневном свете: общий вид сбоку, сверху и то, о чём просил Claude.</p>'}
+      <div class="btns"><button type="button" class="btn" data-act="cam">${ICON.cam}Сфоткать</button><button type="button" class="btn soft" data-act="gal">${ICON.pics}Из галереи</button></div>
+      ${day && day.nextPhotos ? `<p class="hint"><b>Что сфоткать:</b> ${esc(day.nextPhotos)}</p>` : ''}
+    </div>`);
+    if (day) { cols.push(marksBlock(day, 'marks-' + D)); cols.push(obsBlock(day)); cols.push(noteBlock(D)); }
+    h += `<div class="cols"><div>${cols.slice(0, 2).join('')}</div><div>${cols.slice(2).join('')}</div></div>`;
+    return h;
+  }
+
+  function viewDiary() {
+    if (diaryDay) return viewDiaryDay(diaryDay);
+    let h = header('Дневник', S.plant && S.plant.since ? `С ${ruDay(S.plant.since)}` : '', true) + netLine();
+    const dates = allDates();
+    if (!dates.length) return h + '<div class="card"><p class="muted">Пока пусто. Здесь будут дни с фото и разборами Claude.</p></div>';
+    h += dates.map((d) => {
+      const day = S.days[d]; const ph = photosOf(d);
+      const n = dayNo(d);
+      const tasks = (day && day.tasks) || [];
+      const done = tasks.filter((t) => (checksFor(d).done || {})[t.id]).length;
+      const gname = group('dthumb-' + d, ph.map((p) => ({ path: p, cap: ruDay(d) })));
+      const show = ph.slice(0, 4);
+      return `<div class="card dcard" data-act="day" data-day="${esc(d)}" role="button" tabindex="0">
+        <div class="dhead"><b>${cap(ruDay(d))}, ${esc(ruWd(d))}</b><span>${n ? 'день ' + n : ''}</span></div>
+        ${day ? `<div class="chip"><span class="dot ${esc(day.status || 'ok')}"></span>${esc(day.statusText || STATUS_TXT[day.status] || '')}${tasks.length ? ` · задания ${done}/${tasks.length}` : ''}</div><div class="dsum">${esc(day.summary || '')}</div>` : '<div class="dsum">Разбора ещё нет</div>'}
+        ${show.length ? `<div class="grid">${show.map((p, i) => tile(p, { group: gname, i, more: i === 3 && ph.length > 4 ? ph.length - 4 : 0 })).join('')}</div>` : ''}
+      </div>`;
+    }).join('');
+    return h;
+  }
+
+  function viewDiaryDay(d) {
+    const day = S.days[d]; const ph = photosOf(d); const n = dayNo(d);
+    let h = `<button type="button" class="back" data-act="back">${ICON.back}Дневник</button>`;
+    h += header(cap(ruDay(d)), cap(ruWd(d)) + (n ? ` · день ${n}` : ''), false) + netLine();
+    if (day) h += statusCard(d, day, day.by ? `<div class="when">${esc(day.by)}</div>` : '');
+    const gname = group('day-' + d, ph.map((p) => ({ path: p, cap: ruDay(d) })));
+    const cols = [];
+    if (day) cols.push(tasksBlock(d, day));
+    cols.push(`<div class="card"><h2>Фото</h2>${ph.length ? `<div class="grid">${ph.map((p, i) => tile(p, { group: gname, i })).join('')}</div>` : '<p class="empty">Фото в этот день нет.</p>'}</div>`);
+    if (day) { cols.push(marksBlock(day, 'dmarks-' + d)); cols.push(obsBlock(day)); cols.push(noteBlock(d)); }
+    h += `<div class="cols"><div>${cols.slice(0, 2).join('')}</div><div>${cols.slice(2).join('')}</div></div>`;
+    return h;
+  }
+
+  function bestOf(d) {
+    const day = S.days[d]; const ph = (I && I.photos[d]) || [];
+    if (day && day.best && I && I.sha[day.best]) return day.best;
+    return ph[0] || null;
+  }
+  function viewGallery() {
+    let h = header('Коллаж', 'Как меняется Кракен', true) + netLine();
+    const g = S.gallery || {};
+    const dates = allDates().slice().reverse().filter((d) => I && I.photos[d] && I.photos[d].length);
+    if (!dates.length) return h + '<div class="card"><p class="muted">Здесь появятся лучшие кадры и «было / стало», когда будут фото.</p></div>';
+    const has = (p) => p && I && I.sha[p];
+    const before = has(g.before) ? g.before : bestOf(dates[0]);
+    const lastD = dates[dates.length - 1];
+    const after = has(g.after) ? g.after : bestOf(lastD);
+    const dOf = (p) => (p.match(/photos\/(\d{4}-\d\d-\d\d)/) || [])[1];
+    const ba = group('ba', [{ path: before, cap: 'Было · ' + ruDay(dOf(before)) }, { path: after, cap: 'Сейчас · ' + ruDay(dOf(after)) }]);
+    const span = daysBetween(dOf(before), dOf(after));
+    h += `<div class="card"><h2>Было → сейчас</h2>${before !== after ? `<div class="ba">
+        <figure>${tile(before, { group: ba, i: 0 })}<figcaption><b>Было</b> · ${esc(ruDay(dOf(before)))}</figcaption></figure>
+        <figure>${tile(after, { group: ba, i: 1 })}<figcaption><b>Сейчас</b> · ${esc(ruDay(dOf(after)))}</figcaption></figure></div>
+        <p class="hint">Прошло ${span} ${plural(span, 'день', 'дня', 'дней')}.</p>`
+      : `<div class="ba"><figure>${tile(before, { group: ba, i: 0 })}<figcaption><b>Первый день</b> · ${esc(ruDay(dOf(before)))}</figcaption></figure><div class="hint" style="align-self:center">Через несколько дней здесь появится «сейчас» — и будет видно, как он меняется.</div></div>`}</div>`;
+
+    const picks = (g.picks || []).filter((p) => has(p.path));
+    if (picks.length) {
+      const gp = group('picks', picks.map((p) => ({ path: p.path, cap: (p.date ? ruDay(p.date) + ' · ' : '') + (p.why || '') })));
+      h += `<div class="sec">Лучшие кадры — выбирает Claude</div><div class="card"><div class="mosaic">${picks.map((p, i) => tile(p.path, { group: gp, i })).join('')}</div>
+        <div style="height:14px"></div><button type="button" class="btn soft wide" data-act="collage">${ICON.share}Поделиться коллажем</button></div>`;
+    }
+    const strip = dates.slice().reverse().map((d) => ({ d, p: bestOf(d) })).filter((x) => x.p);
+    const gs = group('strip', strip.map((x) => ({ path: x.p, cap: ruDay(x.d) })));
+    h += `<div class="sec">По дням</div><div class="card"><div class="strip">${strip.map((x, i) => `<figure>${tile(x.p, { group: gs, i })}<figcaption>${esc(ruShort(x.d))}</figcaption></figure>`).join('')}</div></div>`;
+    return h;
+  }
+
+  function viewPlant() {
+    const P = S.plant || {};
+    const today = baliDate();
+    const n = dayNo(today);
+    let h = header('Кракен', '', true) + netLine();
+    const art = $('#aloe').innerHTML.replace(/<!--\/?ALOE-->/g, '');
+    h += `<div class="card"><div class="hero">${art}<div><h2>${esc(P.name || 'Кракен')}</h2><p>${esc(P.species || 'Алоэ вера')}${P.latin ? ` · <i>${esc(P.latin)}</i>` : ''}</p>${n ? `<p>С нами ${n} ${plural(n, 'день', 'дня', 'дней')}</p>` : ''}</div></div>
+      ${P.speciesNote ? `<p class="hint">${esc(P.speciesNote)}</p>` : ''}</div>`;
+    const ago = (d) => { if (!d) return '—'; const k = daysBetween(d, today); return k === 0 ? 'сегодня' : k + ' ' + plural(k, 'день', 'дня', 'дней') + ' назад'; };
+    h += `<div class="facts">
+      <div class="fact"><small>Полив</small><b>${esc(ago(P.lastWater))}</b></div>
+      <div class="fact"><small>Пересадка</small><b>${esc(ago(P.lastRepot))}</b></div>
+      <div class="fact"><small>Дней с фото</small><b>${I ? Object.keys(I.photos).length : 0}</b></div>
+      <div class="fact"><small>Всего фото</small><b>${I ? Object.values(I.photos).reduce((a, x) => a + x.length, 0) : 0}</b></div></div>`;
+    const cols = [];
+    if (P.now && P.now.length) cols.push(`<div class="sec">Сейчас</div><div class="card">${P.now.map((x) => `<div class="kv"><span class="dot ${esc(x.tone || 'ok')}"></span><span class="k">${esc(x.k)}</span><span class="v">${esc(x.v)}</span></div>`).join('')}</div>`);
+    if (P.events && P.events.length) cols.push(`<div class="sec">История</div><div class="card">${P.events.slice().reverse().map((e) => `<div class="ev"><span class="d">${esc(ruShort(e.date))}</span><span>${escBr(e.text)}</span></div>`).join('')}</div>`);
+    if (P.care && P.care.length) h += `<div class="sec">Как ухаживать</div><div class="care">${P.care.map((c) => `<button type="button" class="citem" data-act="care"><div class="ch">${CARE_ICON[c.icon] || CARE_ICON.leaf}${esc(c.title)}</div><p>${escBr(c.text)}</p>${c.why ? `<p class="why">${escBr(c.why)}</p><div class="tmore">Почему</div>` : ''}</button>`).join('')}</div>`;
+    h += `<div class="cols"><div>${cols[0] || ''}</div><div>${cols[1] || ''}</div></div>`;
+    const t = store.get('theme', 'auto');
+    const tk = token ? token.slice(0, 11) + '…' + token.slice(-4) : '—';
+    h += `<div class="sec">Настройки</div><div class="card">
+      <div class="set"><span>Тема</span></div>
+      <div class="seg" role="group" aria-label="Тема">${[['auto', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, v]) => `<button type="button" data-theme-set="${k}" aria-pressed="${t === k}">${v}</button>`).join('')}</div>
+      <div class="set" style="margin-top:12px"><span>Ключ GitHub</span><span class="muted">${esc(tk)}</span></div>
+      <div class="set"><span>Отправка</span><span class="muted">${S.queue.length ? 'ждут отправки: ' + S.queue.length : 'всё отправлено'}</span></div>
+      <div class="set"><span>Версия</span><span class="muted" id="ver">${esc(BUILD || '—')}</span></div>
+      <div class="btns" style="margin-top:8px"><button type="button" class="btn soft" data-act="checkupd">Проверить обновление</button><button type="button" class="btn ghost" data-act="logout">Сменить ключ</button></div>
+    </div>`;
+    return h;
+  }
+
+  function viewSetup(msg) {
+    const art = $('#aloe').innerHTML.replace(/<!--\/?ALOE-->/g, '');
+    return `<div class="setup">${art}<h1>Kraken</h1><p class="muted" style="margin-top:6px">Уход за Кракеном вместе с Claude</p>
+      <div class="card"><h2>Ключ GitHub</h2>
+        <p class="small muted">Вставьте ключ из заметки «Kraken токен» (начинается с github_pat_). Он хранится только на этом устройстве и открывает только репозиторий kraken-data.</p>
+        <label for="tok" class="vh">Ключ</label>
+        <input type="text" id="tok" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+        <div class="err" id="tokerr">${esc(msg || '')}</div>
+        <button type="button" class="btn wide" data-act="login">Войти</button>
+      </div></div>`;
+  }
+
+  // ================= отрисовка =================
+  let lastHtml = '';
+  function render() {
+    const main = $('#main');
+    if (!token) {
+      $('#tabbar').hidden = true;
+      if (!$('#tok')) { main.innerHTML = viewSetup(); lastHtml = ''; }
+      return;
+    }
+    $('#tabbar').hidden = false;
+    $$('#tabbar [data-tab]').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    // не перерисовываем, пока человек печатает заметку
+    const a = document.activeElement;
+    if (a && a.matches('textarea[data-note]')) { pendingRender = true; return; }
+    const html = tab === 'diary' ? viewDiary() : tab === 'gallery' ? viewGallery() : tab === 'plant' ? viewPlant() : viewToday();
+    if (html === lastHtml) return;
+    const open = $$('.task.open').map((x) => x.closest('[data-date]').dataset.date + '/' + x.dataset.task);
+    lastHtml = html;
+    main.innerHTML = html;
+    open.forEach((k) => { const [d, id] = k.split('/'); const el = $(`[data-date="${d}"] [data-task="${CSS.escape(id)}"]`); if (el) el.classList.add('open'); });
+    hydrate(main);
+  }
+  let pendingRender = false;
+  // мягкая перерисовка — после отправки, когда человек ничего не трогает
+  function renderSoft() { if (viewerOpen) { pendingRender = true; return; } render(); }
+
+  // ================= действия =================
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-act],[data-open],[data-theme-set]');
+    if (!t) return;
+    if (t.dataset.themeSet) { store.set('theme', t.dataset.themeSet); applyTheme(t.dataset.themeSet); $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); return; }
+    if (t.dataset.open && !t.dataset.act) { openViewer(t.dataset.open, +t.dataset.i || 0); return; }
+    const act = t.dataset.act;
+    if (act === 'refresh') refresh();
+    else if (act === 'cam') $('#fcam').click();
+    else if (act === 'gal') $('#fgal').click();
+    else if (act === 'toggle' || act === 'expand') {
+      const li = t.closest('.task'); const date = t.closest('[data-date]').dataset.date; const id = li.dataset.task;
+      if (act === 'expand') { li.classList.toggle('open'); t.setAttribute('aria-expanded', String(li.classList.contains('open'))); return; }
+      const ch = JSON.parse(JSON.stringify(checksFor(date))); ch.done = ch.done || {};
+      if (ch.done[id]) delete ch.done[id]; else ch.done[id] = new Date().toISOString();
+      li.classList.toggle('done', !!ch.done[id]); t.setAttribute('aria-checked', String(!!ch.done[id]));
+      if (ch.done[id] && navigator.vibrate) navigator.vibrate(10);
+      await saveChecks(date, ch);
+      render();
+    } else if (act === 'day') { scrolls.diary = window.scrollY; diaryDay = t.dataset.day; render(); window.scrollTo(0, 0); }
+    else if (act === 'back') { diaryDay = null; render(); window.scrollTo(0, scrolls.diary || 0); }
+    else if (act === 'care') t.classList.toggle('open');
+    else if (act === 'login') login();
+    else if (act === 'logout') { if (confirm('Сменить ключ GitHub? Фото и отметки на устройстве останутся.')) { token = ''; store.del('token'); render(); } }
+    else if (act === 'checkupd') { if (!UPD_ON) { toast('Проверка работает только на сайте'); return; } toast('Проверяю…', 1200); const f = await updCheck(true); if (!f) toast('Это последняя версия'); }
+    else if (act === 'collage') shareCollage();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'tok') login();
+    if (e.key === 'Escape' && viewerOpen) closeViewer();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.dcard')) { e.preventDefault(); e.target.click(); }
+  });
+
+  // заметка: сохраняется сразу на устройстве и через пару секунд уходит в GitHub
+  const noteTm = {};
+  document.addEventListener('input', (e) => {
+    const d = e.target.dataset && e.target.dataset.note; if (!d) return;
+    const val = e.target.value;
+    const ch = JSON.parse(JSON.stringify(checksFor(d))); ch.note = val;
+    // сразу в очередь (на устройстве), отправка — с задержкой
+    clearTimeout(noteTm[d]);
+    const s = $(`[data-saved="${d}"]`); if (s) s.textContent = 'Сохраняю…';
+    noteTm[d] = setTimeout(async () => { await saveChecks(d, ch); const s2 = $(`[data-saved="${d}"]`); if (s2) s2.textContent = 'Сохранено'; }, 400);
+  });
+  document.addEventListener('focusout', (e) => {
+    if (e.target.matches && e.target.matches('textarea[data-note]') && pendingRender) setTimeout(() => { pendingRender = false; render(); }, 50);
+  });
+
+  async function login() {
+    const v = ($('#tok').value || '').trim().replace(/\s+/g, '');
+    const err = $('#tokerr');
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) { err.textContent = 'Это не похоже на ключ GitHub: он начинается с github_pat_'; return; }
+    err.textContent = 'Проверяю…';
+    token = v;
+    try {
+      const r = await gh('');
+      if (r.status === 404 || r.status === 403) { token = ''; err.textContent = 'Ключ работает, но не видит kraken-data. При создании ключа нужно выбрать этот репозиторий.'; return; }
+      if (!r.ok) throw new Error('repo ' + r.status);
+      store.set('token', token);
+      $('#tok').blur();
+      lastHtml = ''; tab = 'today'; render(); toast('Готово!'); refresh();
+    } catch (e) {
+      token = '';
+      err.textContent = e instanceof AuthError ? 'Ключ не подошёл. Скопируйте его из заметки целиком.' : 'Нет связи с GitHub. Проверьте интернет и попробуйте ещё раз.';
+    }
+  }
+  function authFail() {
+    token = ''; store.del('token');
+    $('#main').innerHTML = viewSetup('GitHub не принял ключ — возможно, его отозвали. Вставьте новый.');
+    $('#tabbar').hidden = true;
+  }
+
+  // ================= просмотр фото =================
+  let viewerOpen = false;
+  function openViewer(name, i) {
+    const list = groups[name]; if (!list || !list.length) return;
+    viewerOpen = true;
+    const v = $('#viewer'); const sl = $('#slides');
+    sl.innerHTML = list.map((x, k) => {
+      const m = x.path.startsWith('q:') ? null : marksOf(x.path);
+      return `<div class="slide"><div class="ph" data-img="${esc(x.path)}" ${m ? 'data-mk="1"' : ''}><img alt=""></div>
+        <div class="cap">${x.cap ? `<p>${esc(x.cap)}</p>` : ''}${m ? legend(m) : ''}</div></div>`;
+    }).join('');
+    v.classList.add('on');
+    document.body.style.overflow = 'hidden';
+    const cnt = () => { const k = Math.round(sl.scrollLeft / (sl.clientWidth || 1)); $('#vcnt').textContent = list.length > 1 ? (k + 1) + ' из ' + list.length : ''; };
+    sl.onscroll = cnt;
+    requestAnimationFrame(() => { sl.scrollLeft = i * sl.clientWidth; cnt(); });
+    $$('.slide [data-img]', sl).forEach((el) => hydrateOne(el));
+    $('#vmarks').textContent = v.classList.contains('nomk') ? 'Пометки: выкл' : 'Пометки: вкл';
+    $('#vmarks').hidden = !list.some((x) => !x.path.startsWith('q:') && marksOf(x.path));
+  }
+  function closeViewer() {
+    viewerOpen = false; $('#viewer').classList.remove('on'); $('#slides').innerHTML = ''; document.body.style.overflow = '';
+    if (pendingRender) { pendingRender = false; render(); }
+  }
+  $('#viewer').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]'); if (!b) return;
+    if (b.dataset.v === 'close') closeViewer();
+    else { const v = $('#viewer'); v.classList.toggle('nomk'); b.textContent = v.classList.contains('nomk') ? 'Пометки: выкл' : 'Пометки: вкл'; }
+  });
+
+  // ================= коллаж картинкой =================
+  async function shareCollage() {
+    const picks = ((S.gallery && S.gallery.picks) || []).filter((p) => I && I.sha[p.path]).slice(0, 9);
+    if (!picks.length) return;
+    toast('Собираю коллаж…', 1500);
+    const n = picks.length >= 9 ? 3 : picks.length >= 4 ? 2 : 1;
+    const list = picks.slice(0, n * n);
+    const S2 = 1080, pad = 24, head = 110, cell = (S2 - pad * (n + 1)) / n;
+    const c = document.createElement('canvas'); c.width = S2; c.height = S2 + head; const g = c.getContext('2d');
+    g.fillStyle = '#f2f7f3'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#1f6b3d'; g.font = '700 54px -apple-system, system-ui, sans-serif'; g.fillText('Кракен', pad + 6, 78);
+    const span = S.plant && S.plant.since ? ' · ' + ruDay(S.plant.since) + ' — ' + ruDay(baliDate()) : '';
+    g.fillStyle = '#5f7a68'; g.font = '400 30px -apple-system, system-ui, sans-serif'; g.fillText('алоэ вера' + span, pad + 230, 76);
+    for (let k = 0; k < list.length; k++) {
+      try {
+        const url = await imgUrl(list[k].path, false);
+        const im = await new Promise((res, rej) => { const x = new Image(); x.onload = () => res(x); x.onerror = rej; x.src = url; });
+        const x = pad + (k % n) * (cell + pad), y = head + pad + Math.floor(k / n) * (cell + pad);
+        const s = Math.min(im.naturalWidth, im.naturalHeight);
+        g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, y, cell, cell, 22); else g.rect(x, y, cell, cell); g.clip();
+        g.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, x, y, cell, cell); g.restore();
+      } catch (e) { /* пропускаем */ }
+    }
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+    const file = new File([blob], 'kraken-' + baliDate() + '.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Кракен' }); } catch (e) { /* отменили */ } }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); }
+  }
+
+  // ================= самообновление (из шаблона) =================
   const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
   const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol);
-  const UPD_KEY = APP_KEY + ':upd';
+  const UPD_KEY = NS + 'upd';
   let updNew = null, updAt = 0, updBusy = false, updGoing = false;
-  $('#ver').textContent = BUILD || '—';
 
-  // «Посреди работы»: курсор в поле ввода или приложение само сказало, что занято.
-  // В своём приложении добавьте сюда свои условия (идёт тест, открыто окно, не сохранена форма…).
-  window.appBusy = window.appBusy || (() => false);
+  // «Посреди работы»: курсор в поле, открыт просмотр фото или отправляются фото
+  window.appBusy = () => viewerOpen || (flushing && S.queue.some((q) => q.type === 'photo'));
   function isBusy() {
     const a = document.activeElement;
     if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
     try { return !!window.appBusy(); } catch (e) { return false; }
   }
-
   const updGet = () => { try { return JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); } catch (e) { return null; } };
   const updPut = (v) => { try { if (v) sessionStorage.setItem(UPD_KEY, JSON.stringify(v)); else sessionStorage.removeItem(UPD_KEY); } catch (e) { /* нет хранилища */ } };
 
@@ -325,7 +1225,6 @@
     const tm = setTimeout(() => ctl && ctl.abort(), 9000);
     let found = null;
     try {
-      // ?upd=время — чтобы не получить старую копию из кэша браузера или GitHub Pages
       const r = await fetch(location.pathname + '?upd=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-4095' }, signal: ctl ? ctl.signal : undefined });
       let txt = '';
       if (r.body && r.body.getReader && typeof TextDecoder === 'function') {
@@ -344,15 +1243,12 @@
     clearTimeout(tm); updBusy = false;
     return found;
   }
-
   function updTick() {
     if (!updNew || updGoing) return;
     const tried = updGet();
-    // защита от петли: если уже дважды за 10 минут пытались обновиться до этой сборки — только плашка
     const looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
     if (isBusy() || looping) updBar(true); else updGo();
   }
-
   function updGo() {
     if (!updNew || updGoing) return;
     updGoing = true;
@@ -361,7 +1257,6 @@
     toast('Обновляю приложение…', 2000);
     setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(updNew) + location.hash), 600);
   }
-
   function updBar(on) {
     let el = document.getElementById('updbar');
     if (!on) { if (el) el.remove(); return; }
@@ -379,28 +1274,40 @@
     });
     document.body.appendChild(el);
   }
-
-  $('#checkupd').addEventListener('click', async () => {
-    if (!UPD_ON) { toast('Проверка работает только на сайте'); return; }
-    toast('Проверяю…', 1200);
-    const f = await updCheck(true);
-    if (!f) toast('Это последняя версия');
-  });
-
   if (UPD_ON) {
     const was = updGet();
     if (was && was.to === BUILD) { updPut(null); setTimeout(() => toast('Приложение обновлено'), 500); }
-    // убираем ?v=… из адреса после обновления
     if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* не страшно */ } }
     setTimeout(() => updCheck(true), 1500);
     setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updCheck(true); });
     window.addEventListener('pageshow', (e) => { if (e.persisted) updCheck(true); });
     window.addEventListener('online', () => updCheck(true));
   }
 
+  // ================= запуск =================
+  let lastRefresh = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (UPD_ON) updCheck(true);
+    if (token && Date.now() - lastRefresh > 60000) { lastRefresh = Date.now(); refresh(true); }
+    else flush();
+  });
+  window.addEventListener('online', () => { S.online = true; flush(); });
+  // раз в 10 минут — свежие данные (вдруг Claude уже написал разбор)
+  setInterval(() => { if (token && document.visibilityState === 'visible' && !viewerOpen) refresh(true); }, 600000);
+
+  (async () => {
+    render();
+    if (!token) return;
+    await loadCached();
+    render();
+    lastRefresh = Date.now();
+    await refresh(true);
+  })();
+
   // для проверок (tools/check.js)
   window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy };
+  window.__k = { S, get I() { return I; }, flush, refresh, get flushing() { return flushing; } };
 })();
 </script>
 </body>
