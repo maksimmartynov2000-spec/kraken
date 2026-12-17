@@ -155,8 +155,12 @@ const PUSH_STUB = () => {
 };
 
 async function newPage(browser, repo, opts) {
-  const { pushLog, ...rest } = opts || {};
+  const { pushLog, splash, hold, ...rest } = opts || {};
   const ctx = await browser.newContext(Object.assign({ deviceScaleFactor: 1, hasTouch: true, serviceWorkers: 'block' }, rest));
+  // заставку проверяет свой блок; в остальных она не нужна
+  if (!splash) await ctx.addInitScript(() => { window.__noSplash = true; });
+  // hold: приложение «ещё грузится», пока проверка сама не вызовет window.__release()
+  if (hold) await ctx.addInitScript(() => { let f = null; Object.defineProperty(window, '__splashReady', { configurable: true, get: () => () => {}, set: (v) => { f = v; } }); window.__release = () => f && f(); });
   await ctx.route('https://api.github.com/**', (r) => ghRoute(repo, r));
   if (pushLog) { await ctx.route(PUSH + '/**', (r) => pushRoute(pushLog, r)); await ctx.addInitScript(PUSH_STUB); }
   const page = await ctx.newPage();
@@ -303,6 +307,83 @@ async function layoutCheck(page, name, w) {
     ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'тема переключается');
     ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; '));
     await ctx.close();
+  }
+
+  // ---------- заставка ----------
+  if (!DATA) {
+    console.log('Заставка:');
+    const splashState = (page) => page.evaluate(() => { const e = document.getElementById('splash'); return e ? (e.classList.contains('out') ? 'out' : e.classList.contains('tap') ? 'tap' : 'on') : 'gone'; });
+    for (const scheme of ['light', 'dark']) {
+      const repo = makeRepo(files);
+      const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 }, colorScheme: scheme, splash: true });
+      await login(page, url);              // ключ сохранён — дальше обычный запуск
+      const t0 = Date.now();
+      await page.reload();
+      ok(await splashState(page) === 'on', `${scheme}: при запуске — заставка`);
+      const cover = await page.$eval('#splash', (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight, bg: getComputedStyle(e).backgroundImage }; });
+      ok(cover.top <= 0 && cover.bottom >= cover.h && /gradient/.test(cover.bg), `${scheme}: фон заставки до низа экрана`);
+      for (const ms of [400, 1300, 2300, 3300, 4600, 5600]) {
+        const wait = ms - (Date.now() - t0); if (wait > 0) await page.waitForTimeout(wait);
+        if (ms === 2300) ok(await splashState(page) === 'on', `${scheme}: до 3-й секунды «Коснитесь» нет`);
+        if (ms === 3300) ok(await splashState(page) === 'tap', `${scheme}: после 3-й секунды — «Коснитесь, чтобы начать»`);
+        await page.screenshot({ path: path.join(WORK, `splash-${scheme}-${String(ms).padStart(4, '0')}.png`) });
+      }
+      await page.waitForTimeout(Math.max(0, 6500 - (Date.now() - t0)));
+      ok(['out', 'gone'].includes(await splashState(page)), `${scheme}: через 6 секунд заставка ушла сама`);
+      await page.waitForTimeout(500);
+      ok(await splashState(page) === 'gone' && (await page.$$('.task')).length === 3, `${scheme}: дальше — приложение, задания на месте`);
+      ok(page.errs.length === 0, `${scheme}: без ошибок JS ` + page.errs.join('; '));
+      await ctx.close();
+    }
+    {
+      const repo = makeRepo(files);
+      const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 }, splash: true });
+      await login(page, url);
+      await page.reload();
+      await page.waitForTimeout(3400);
+      await page.click('#splash');
+      await page.waitForTimeout(450);
+      ok(await splashState(page) === 'gone', 'касание после 3-й секунды — сразу приложение');
+      await page.reload();
+      await page.waitForTimeout(1200);
+      await page.click('#splash').catch(() => {});
+      ok(await splashState(page) === 'on', 'касание до 3-й секунды заставку не закрывает');
+      await page.goto(url + '?v=x');
+      ok(await splashState(page) === 'gone', 'после самообновления (?v=) заставки нет');
+      ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; '));
+      await ctx.close();
+    }
+    {
+      const repo = makeRepo(files);
+      const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 }, splash: true, hold: true });
+      await page.goto(url);
+      await page.waitForTimeout(7000);
+      ok(await splashState(page) === 'on', 'загрузка не закончилась — заставка держится и после 6 секунд, без «Коснитесь»');
+      await page.evaluate(() => window.__release());
+      await page.waitForTimeout(300);
+      ok(['out', 'gone'].includes(await splashState(page)), 'загрузилось после 6 секунд — заставка уходит сразу');
+      await ctx.close();
+    }
+    {
+      const repo = makeRepo(files);
+      const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 }, splash: true, reducedMotion: 'reduce' });
+      await page.goto(url);
+      await page.waitForTimeout(150);
+      const fin = await page.evaluate(() => [...document.querySelectorAll('#splash .lf, #splash .pot, #splash .soil')].every((e) => getComputedStyle(e).opacity === '1' && getComputedStyle(e).transform === 'none'));
+      ok(fin, '«Уменьшение движения» — сразу последний кадр');
+      await page.screenshot({ path: path.join(WORK, 'splash-reduced.png') });
+      await ctx.close();
+    }
+    for (const [name, w, h] of [['ipadpro11', 834, 1194], ['ipadpro11-land', 1194, 834], ['iphone-land', 852, 393]]) {
+      const repo = makeRepo(files);
+      const { ctx, page } = await newPage(browser, repo, { viewport: { width: w, height: h }, splash: true, reducedMotion: 'reduce' });
+      await page.goto(url);
+      await page.waitForTimeout(3300);
+      const fit = await page.$eval('#splash', (e) => [...e.children].every((c) => { const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }));
+      ok(fit, `${name}: заставка целиком на экране`);
+      await page.screenshot({ path: path.join(WORK, `splash-${name}.png`) });
+      await ctx.close();
+    }
   }
 
   // ---------- уведомления, цифра на иконке, без интернета ----------

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-16·6c442312">
+<meta name="app-build" content="2026-12-17·412bca79">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -358,10 +358,73 @@
     .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; }
     .marked .ph { max-width: none; }
   }
+
+  /* ===== заставка: Кракен растёт (горшок → земля → листья → капля) =====
+     Основной вид каждого элемента — последний кадр; анимации начинают «с нуля» (fill both).
+     При «уменьшении движения» анимации выключены общим правилом выше — сразу последний кадр. */
+  .splash {
+    position: fixed; inset: 0; z-index: 1000; min-height: 100vh; min-height: 100lvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+    background: radial-gradient(circle at 50% 42%, var(--accent-soft) 0, var(--bg) 72%) var(--bg);
+    color: var(--text); text-align: center; -webkit-user-select: none; user-select: none;
+    transition: opacity .35s ease;
+  }
+  .splash.out { opacity: 0; pointer-events: none; }
+  .splash.tap { cursor: pointer; }
+  .splash .sp-art { width: min(78vw, 52vh, 420px); aspect-ratio: 32 / 41; }
+  .splash .sp-txt { display: flex; flex-direction: column; align-items: center; }
+  /* iPhone боком: рисунок слева, текст справа */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .splash { flex-direction: row; gap: 36px; padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+    .splash .sp-art { width: auto; height: min(84vh, 420px); }
+    .splash .sp-cap span { white-space: nowrap; }
+    .splash .sp-txt { min-width: 260px; }
+  }
+  .splash .sp-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .splash .sp-name { font-size: 40px; font-weight: 800; letter-spacing: -.5px; margin-top: 8px; animation: sp-fade .8s .2s both; }
+  .splash .sp-cap { position: relative; height: 28px; width: 100%; margin-top: 6px; color: var(--muted); font-size: 19px; }
+  .splash .sp-cap span { position: absolute; inset: 0; opacity: 0; animation: sp-cap both; }
+  .splash .sp-cap span:nth-child(1) { animation-delay: .1s; animation-duration: .75s; }
+  .splash .sp-cap span:nth-child(2) { animation-delay: .8s; animation-duration: .95s; }
+  .splash .sp-cap span:nth-child(3) { animation-delay: 1.7s; animation-duration: 2.3s; }
+  .splash .sp-cap span:nth-child(4) { animation-delay: 3.95s; animation-duration: .6s; animation-name: sp-cap-last; }
+  .splash .sp-go {
+    margin-top: 28px; min-height: 48px; padding: 0 26px; border-radius: 24px; border: 0;
+    font: inherit; font-size: 18px; font-weight: 600; background: var(--accent); color: var(--accent-text);
+    visibility: hidden; opacity: 0; transition: opacity .4s ease;
+  }
+  .splash.tap .sp-go { visibility: visible; opacity: 1; animation: sp-pulse 1.8s .4s ease-in-out infinite; }
+  .splash .pot { transform-box: view-box; transform-origin: 256px 470px; animation: sp-pot .8s cubic-bezier(.2,.8,.3,1.15) both; }
+  .splash .soil { transform-box: view-box; transform-origin: 256px 352px; animation: sp-soil .5s 1.05s ease-out both; }
+  .splash .crumb { opacity: 0; transform-box: view-box; animation: sp-crumb .7s ease-in both; }
+  .splash .lf { transform-box: view-box; transform-origin: 256px 352px; animation: sp-leaf .9s cubic-bezier(.25,.9,.35,1.15) both; animation-delay: calc(1.6s + var(--i) * .2s); }
+  .splash .drop { opacity: 0; transform-box: view-box; animation: sp-drop .75s 4.1s cubic-bezier(.5,0,.9,.6) both; }
+  .splash .ripple { opacity: 0; transform-box: fill-box; transform-origin: center; animation: sp-ripple 1s 4.85s ease-out both; }
+  .splash .sp-art svg { animation: sp-sway 4s 5.2s ease-in-out infinite; transform-origin: 50% 90%; }
+  @keyframes sp-fade { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes sp-cap { 0% { opacity: 0; transform: translateY(6px); } 18%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+  @keyframes sp-cap-last { 0% { opacity: 0; transform: translateY(6px); } 18%, 100% { opacity: 1; transform: none; } }
+  @keyframes sp-pot { from { opacity: 0; transform: translateY(60px) scale(.85); } }
+  @keyframes sp-soil { from { opacity: 0; transform: scaleY(0); } }
+  @keyframes sp-crumb { 0% { opacity: 0; transform: translateY(-150px); } 20% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: none; } }
+  @keyframes sp-leaf { from { opacity: 0; transform: scale(.15, 0); } 40% { opacity: 1; } }
+  @keyframes sp-drop { 0% { opacity: 0; transform: translateY(-300px); } 15% { opacity: 1; } 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.4, .4); } }
+  @keyframes sp-ripple { 0% { opacity: .9; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes sp-pulse { 50% { transform: scale(1.04); } }
+  @keyframes sp-sway { 50% { transform: rotate(1.2deg); } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
+<div class="splash" id="splash" role="button" aria-label="Kraken — загрузка">
+  <div class="sp-art" id="sp-art"></div>
+  <div class="sp-txt">
+    <div class="sp-name">Kraken</div>
+    <div class="sp-cap" aria-hidden="true"><span>Горшок</span><span>Земля</span><span>Листья раскрываются</span><span>Капля воды</span></div>
+    <button type="button" class="sp-go" tabindex="-1">Коснитесь, чтобы начать</button>
+  </div>
+</div>
 <main id="main" aria-live="polite"></main>
 
 <nav class="tabbar" id="tabbar" hidden>
@@ -386,6 +449,65 @@
 <input type="file" id="fgal" accept="image/*" multiple class="vh" tabindex="-1" aria-hidden="true">
 <div id="toast" role="status" aria-live="polite"></div>
 <template id="aloe"><!--ALOE--><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="aloe" aria-hidden="true"><g transform="translate(256 352) rotate(-24)"><path d="M -21 0 C -22.05 -80.5, -18.85 -172.5, -11.5 -230 C -5.2 -165.6, 23.1 -87.4, 21 0 Z" fill="#2e7a43"/><path d="M 0 0 C -2.1 -92, -6.8999999999999995 -184, -11.5 -230" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.3" stroke-linecap="round"/><ellipse cx="-5.1" cy="-64.4" rx="2.2" ry="2.4" fill="rgba(220,240,200,.55)"/><ellipse cx="1.7" cy="-92.0" rx="1.9" ry="2.2" fill="rgba(220,240,200,.55)"/><ellipse cx="-5.9" cy="-119.6" rx="1.6" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-2.6" cy="-147.2" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="-8.1" cy="-174.8" rx="0.9" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(22)"><path d="M -21 0 C -22.05 -77.69999999999999, 5.970000000000001 -166.5, 13.32 -222 C 19.62 -159.84, 23.1 -84.36, 21 0 Z" fill="#2e7a43"/><path d="M 0 0 C -2.1 -88.80000000000001, 7.992 -177.60000000000002, 13.32 -222" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.3" stroke-linecap="round"/><ellipse cx="-3.2" cy="-62.2" rx="2.2" ry="2.4" fill="rgba(220,240,200,.55)"/><ellipse cx="5.7" cy="-88.8" rx="1.9" ry="2.2" fill="rgba(220,240,200,.55)"/><ellipse cx="0.8" cy="-115.4" rx="1.6" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="7.6" cy="-142.1" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="6.3" cy="-168.7" rx="0.9" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(3)"><path d="M -22 0 C -23.1 -91.69999999999999, -2.459999999999999 -196.5, 5.24 -262 C 11.84 -188.64, 24.200000000000003 -99.56, 22 0 Z" fill="#357f47"/><path d="M 0 0 C -2.2 -104.80000000000001, 3.144 -209.60000000000002, 5.24 -262" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.7" stroke-linecap="round"/><ellipse cx="-4.0" cy="-73.4" rx="2.3" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="4.5" cy="-104.8" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="-1.5" cy="-136.2" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="4.4" cy="-167.7" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="1.5" cy="-199.1" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(-58)"><path d="M -22 0 C -23.1 -71.75, -32.3 -153.75, -24.599999999999998 -205 C -18 -147.6, 24.200000000000003 -77.9, 22 0 Z" fill="#3c8d50"/><path d="M 0 0 C -2.2 -82, -14.759999999999998 -164, -24.599999999999998 -205" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.7" stroke-linecap="round"/><ellipse cx="-6.4" cy="-57.4" rx="2.3" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="-0.2" cy="-82.0" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="-9.6" cy="-106.6" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-7.9" cy="-131.2" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="-15.7" cy="-155.8" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(60)"><path d="M -22 0 C -23.1 -70, 16.3 -150, 24 -200 C 30.6 -144, 24.200000000000003 -76, 22 0 Z" fill="#3c8d50"/><path d="M 0 0 C -2.2 -80, 14.399999999999999 -160, 24 -200" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.7" stroke-linecap="round"/><ellipse cx="-2.6" cy="-56.0" rx="2.3" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="7.5" cy="-80.0" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="3.5" cy="-104.0" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="12.0" cy="-128.0" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="12.4" cy="-152.0" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(-38)"><path d="M -23 0 C -24.150000000000002 -75.25, -25.25 -161.25, -17.2 -215 C -10.3 -154.79999999999998, 25.3 -81.7, 23 0 Z" fill="#46985a"/><path d="M 0 0 C -2.3000000000000003 -86, -10.319999999999999 -172, -17.2 -215" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="8.0" stroke-linecap="round"/><ellipse cx="-6.0" cy="-60.2" rx="2.5" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="1.1" cy="-86.0" rx="2.1" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="-7.7" cy="-111.8" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-4.7" cy="-137.6" rx="1.4" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="-11.5" cy="-163.4" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(40)"><path d="M -23 0 C -24.150000000000002 -73.5, 8.750000000000002 -157.5, 16.8 -210 C 23.7 -151.2, 25.3 -79.8, 23 0 Z" fill="#46985a"/><path d="M 0 0 C -2.3000000000000003 -84, 10.08 -168, 16.8 -210" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="8.0" stroke-linecap="round"/><ellipse cx="-3.3" cy="-58.8" rx="2.5" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="6.6" cy="-84.0" rx="2.1" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="1.5" cy="-109.2" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="9.2" cy="-134.4" rx="1.4" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="8.2" cy="-159.6" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(-12)"><path d="M -20 0 C -21 -62.99999999999999, -12.399999999999999 -135, -5.3999999999999995 -180 C 0.6000000000000005 -129.6, 22 -68.4, 20 0 Z" fill="#56a868"/><path d="M 0 0 C -2 -72, -3.2399999999999998 -144, -5.3999999999999995 -180" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.0" stroke-linecap="round"/><ellipse cx="-4.5" cy="-50.4" rx="2.1" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="2.5" cy="-72.0" rx="1.8" ry="2.2" fill="rgba(220,240,200,.55)"/><ellipse cx="-4.1" cy="-93.6" rx="1.5" ry="2.0" fill="rgba(220,240,200,.55)"/><ellipse cx="-0.2" cy="-115.2" rx="1.2" ry="1.8" fill="rgba(220,240,200,.55)"/><ellipse cx="-4.5" cy="-136.8" rx="0.9" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(14)"><path d="M -19 0 C -19.95 -59.49999999999999, 0.15000000000000036 -127.5, 6.8 -170 C 12.5 -122.39999999999999, 20.900000000000002 -64.6, 19 0 Z" fill="#56a868"/><path d="M 0 0 C -1.9000000000000001 -68, 4.08 -136, 6.8 -170" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="6.6" stroke-linecap="round"/><ellipse cx="-3.3" cy="-47.6" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="4.3" cy="-68.0" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-0.7" cy="-88.4" rx="1.4" ry="2.0" fill="rgba(220,240,200,.55)"/><ellipse cx="4.7" cy="-108.8" rx="1.1" ry="1.8" fill="rgba(220,240,200,.55)"/><ellipse cx="2.7" cy="-129.2" rx="0.8" ry="1.7" fill="rgba(220,240,200,.55)"/></g><path d="M 150 340 L 362 340 L 340 468 Q 256 478 172 468 Z" fill="#dcbd8c"/><path d="M 151.7 350 Q 256 357 360.3 350" fill="none" stroke="#b8915a" stroke-width="9" stroke-linecap="round"/><path d="M 155.2 370 Q 256 377 356.8 370" fill="none" stroke="#c9a46d" stroke-width="9" stroke-linecap="round"/><path d="M 158.6 390 Q 256 397 353.4 390" fill="none" stroke="#b8915a" stroke-width="9" stroke-linecap="round"/><path d="M 162.0 410 Q 256 417 350.0 410" fill="none" stroke="#c9a46d" stroke-width="9" stroke-linecap="round"/><path d="M 165.5 430 Q 256 437 346.5 430" fill="none" stroke="#b8915a" stroke-width="9" stroke-linecap="round"/><path d="M 168.9 450 Q 256 457 343.1 450" fill="none" stroke="#c9a46d" stroke-width="9" stroke-linecap="round"/><path d="M 176.5 346 L 193.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 203.0 346 L 214.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 229.5 346 L 235.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 256.0 346 L 256.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 282.5 346 L 277.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 309.0 346 L 298.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 335.5 346 L 319.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 144 340 Q 256 356 368 340" fill="none" stroke="#a9824f" stroke-width="12" stroke-linecap="round"/></svg><!--/ALOE--></template>
+<script>
+// Заставка: показывается при открытии приложения. Держится 6 секунд и до конца загрузки
+// (приложение зовёт window.__splashReady()). После загрузки и не раньше 3-й секунды — «Коснитесь, чтобы начать»,
+// касание сразу открывает приложение. При возврате после самообновления (?v=) заставки нет.
+(function () {
+  var el = document.getElementById('splash');
+  if (window.__noSplash || /[?&]v=/.test(location.search)) { el.remove(); window.__splashReady = function () {}; return; }
+  window.__splash = true;
+  // рисунок — из значка (template #aloe): листья раскрываются от середины наружу, потом корзинка, земля, капля
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.getElementById('aloe').content.querySelector('svg').cloneNode(true);
+  svg.removeAttribute('class');
+  svg.setAttribute('viewBox', '96 70 320 410');   // без пустых полей значка — рисунок крупнее
+  var leaves = [].filter.call(svg.children, function (n) { return n.tagName === 'g'; });
+  var order = leaves.map(function (g, i) { var m = /rotate\(([-\d.]+)\)/.exec(g.getAttribute('transform') || ''); return [Math.abs(m ? +m[1] : 0), i]; })
+    .sort(function (a, b) { return a[0] - b[0]; });
+  order.forEach(function (o, rank) { var w = document.createElementNS(NS, 'g'); w.setAttribute('class', 'lf'); w.style.setProperty('--i', rank); leaves[o[1]].replaceWith(w); w.appendChild(leaves[o[1]]); });
+  var pot = document.createElementNS(NS, 'g'); pot.setAttribute('class', 'pot');
+  [].slice.call(svg.children).forEach(function (n) { if (n.tagName !== 'g') pot.appendChild(n); });
+  var rim = document.createElementNS(NS, 'g'); rim.setAttribute('class', 'pot'); rim.appendChild(pot.lastElementChild);
+  var soil = document.createElementNS(NS, 'ellipse');
+  [['class', 'soil'], ['cx', 256], ['cy', 343], ['rx', 106], ['ry', 13], ['fill', '#5b3e24']].forEach(function (a) { soil.setAttribute(a[0], a[1]); });
+  // земля — между корзинкой и ободком, листья растут из неё
+  svg.appendChild(pot);
+  svg.appendChild(soil);
+  svg.appendChild(rim);
+  [[214, 1.0], [246, 1.12], [282, 1.05], [300, 1.2], [232, 1.28], [268, 1.32]].forEach(function (c, i) {
+    var e = document.createElementNS(NS, 'circle');
+    e.setAttribute('class', 'crumb'); e.setAttribute('cx', c[0]); e.setAttribute('cy', 336); e.setAttribute('r', 6 - (i % 3));
+    e.setAttribute('fill', '#6b4a2b'); e.style.animationDelay = (c[1] - .35) + 's'; svg.appendChild(e);
+  });
+  var drop = document.createElementNS(NS, 'path');
+  drop.setAttribute('class', 'drop');
+  drop.setAttribute('d', 'M 318 304 C 325 316, 330 324, 330 330 A 12 12 0 0 1 306 330 C 306 324, 311 316, 318 304 Z');
+  drop.setAttribute('fill', '#4aa3df'); svg.appendChild(drop);
+  var rip = document.createElementNS(NS, 'ellipse');
+  [['class', 'ripple'], ['cx', 318], ['cy', 342], ['rx', 26], ['ry', 6], ['fill', 'none'], ['stroke', '#4aa3df'], ['stroke-width', 3]].forEach(function (a) { rip.setAttribute(a[0], a[1]); });
+  svg.appendChild(rip);
+  document.getElementById('sp-art').appendChild(svg);
+
+  var t0 = Date.now(), ready = false, tap = false, done = false;
+  function close() {
+    if (done) return; done = true;
+    el.classList.add('out'); window.__splash = false;
+    setTimeout(function () { el.remove(); }, 380);
+  }
+  function tick() {
+    if (done) return;
+    var t = Date.now() - t0;
+    if (ready && t >= 3000 && !tap) { tap = true; el.classList.add('tap'); el.setAttribute('aria-label', 'Коснитесь, чтобы начать'); }
+    if (ready && t >= 6000) close();
+  }
+  var iv = setInterval(function () { tick(); if (done) clearInterval(iv); }, 100);
+  el.addEventListener('click', function () { if (tap) close(); });
+  window.__splashReady = function () { ready = true; tick(); };
+  // страховка: загрузка зависла — через 15 секунд всё равно пускаем в приложение
+  setTimeout(window.__splashReady, 15000);
+})();
+</script>
 
 <script>
 (() => {
@@ -1220,7 +1342,7 @@
   let updNew = null, updAt = 0, updBusy = false, updGoing = false;
 
   // «Посреди работы»: курсор в поле, открыт просмотр фото или отправляются фото
-  window.appBusy = () => viewerOpen || (flushing && S.queue.some((q) => q.type === 'photo'));
+  window.appBusy = () => window.__splash || viewerOpen || (flushing && S.queue.some((q) => q.type === 'photo'));
   function isBusy() {
     const a = document.activeElement;
     if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
@@ -1404,9 +1526,8 @@
 
   (async () => {
     render();
-    if (!token) return;
-    await loadCached();
-    render();
+    if (!token) { window.__splashReady(); return; }
+    try { await loadCached(); render(); } finally { window.__splashReady(); }
     updateBadge();
     lastRefresh = Date.now();
     await refresh(true);
