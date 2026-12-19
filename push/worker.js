@@ -3,6 +3,7 @@
 // Раз в 10 минут (cron) смотрит в закрытый репозиторий kraken-data на GitHub:
 //   • с 9:00 по Бали, если за сегодня ещё нет фото, — напоминание «Пора сфоткать Кракена» (раз в день);
 //   • с 11:50, как только появился days/<сегодня>.json, — «Разбор готов» и число невыполненных заданий на иконке (раз в день).
+//   • если к 14:00 разбора нет (кончились лимиты Claude, сбой) — «Разбор сегодня не пришёл» (раз в день); пришёл позже — «Разбор готов» как обычно.
 // Пока на сегодня всё отправлено, в GitHub не ходит.
 //
 // Хранилище — KV (привязка KV): подписки устройств, ключ GitHub (присылает приложение при включении уведомлений,
@@ -17,6 +18,7 @@ const ORIGINS = ['https://maksimmartynov2000-spec.github.io'];
 export const SUBJECT = 'https://kraken-push.maksimmartynov2000.workers.dev';
 const REMIND_AT = 9 * 60;          // 9:00 по Бали — напоминание про фото
 const ANALYSIS_AT = 11 * 60 + 50;  // разбор Claude — в 11:53, начинаем смотреть с 11:50
+const MISSED_AT = 14 * 60;        // к 14:00 разбора нет — предупредить (решение владельца 19.12.2026)
 const MAX_DEVICES = 6;
 
 // ---------- время по Бали (UTC+8, без перевода часов) ----------
@@ -115,6 +117,9 @@ export async function tick(kv, now, fetchFn) {
       out.analysis = await sendAll(kv, { title: 'Кракен: разбор готов', body, badge: left.length, tag: 'analysis' }, now, fetchFn);
       st.notified = date;
       st.reminded = date;   // разбор пришёл — напоминание уже ни к чему
+    } else if (minutes >= MISSED_AT && st.missed !== date) {
+      out.missed = await sendAll(kv, { title: 'Кракен: разбор не пришёл', body: 'Сегодня разбора нет — в приложении остались задания прошлого разбора. Напишите Claude в чат Кракена: «сделай разбор».', tag: 'analysis' }, now, fetchFn);
+      st.missed = date;
     }
   }
   if (wantRemind && st.reminded !== date) {
