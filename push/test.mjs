@@ -159,6 +159,16 @@ console.log('Расписание:');
   W.files.set(`photos/${d2}/085000-abcd.jpg`, 'jpg');
   r = await tick(W.kv, at(d2, '09:00'), W.fetch);
   ok(!W.pushes.length, 'фото к 9:00 уже есть — напоминания нет');
+  // к 14:00 разбора нет — одно предупреждение, без цифры на иконке
+  W.pushes.length = 0;
+  r = await tick(W.kv, at(d2, '13:50'), W.fetch);
+  ok(!W.pushes.length, '13:50 — разбора нет, ещё тихо');
+  r = await tick(W.kv, at(d2, '14:00'), W.fetch);
+  m = W.pushes.length ? await decrypt(D1, W.pushes[0].body) : {};
+  ok(W.pushes.length === 2 && m.t === 'Кракен: разбор не пришёл' && /сделай разбор/.test(m.b) && m.n === undefined && m.g === 'analysis', '14:00, разбора нет — «разбор не пришёл» на оба устройства, цифру не трогает');
+  W.pushes.length = 0;
+  r = await tick(W.kv, at(d2, '14:10'), W.fetch);
+  ok(!W.pushes.length, 'предупреждение — один раз в день');
   // разбор запоздал до 15:00 — уведомление всё равно придёт
   W.files.set(`days/${d2}.json`, JSON.stringify({ statusText: 'Посажен', tasks: [] }));
   W.goneEndpoints.add(D2.sub.endpoint);
