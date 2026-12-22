@@ -11,6 +11,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const leaves = require('./leaves.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const WORK = path.join(ROOT, '.work');
@@ -427,6 +428,16 @@ async function layoutCheck(page, name, w) {
         ok(m.calm < 0.15, `под конец Кракен стоит спокойно (${m.calm.toFixed(2)})`);
         ok(m.cpu < 3, `расчёт кадра — ${m.cpu.toFixed(2)} мс, худший ${m.worst.toFixed(1)}`);
         await P.ctx.close();
+      },
+      async () => { // листья не проходят друг сквозь друга, сквозь корзинку и землю — при любом свете (к нему они тянутся)
+        const all = await Promise.all(['morning', 'day', 'sunset', 'night'].map(async (light) => {
+          const P = await start({ nogpu: true, q: '?wx=clear&light=' + light }); await P.born();
+          const frames = await P.page.evaluate(() => { const X = window.SplashScene, out = []; for (let t = 1.8; t <= 10; t += t < 6.6 ? 1 / 30 : 0.2) { X.seek(t * 1000); out.push({ t, sk: (X.LEAF[0].P[0] - X.LEAF[0].x) / 0.85, leaves: X.LEAF.map((l) => ({ P: [...l.P], N: [...l.N], g: l.g, d: l.d, w: l.w, L: l.L, x: l.x, z: l.z })) }); } return out; });
+          await P.ctx.close(); return { light, n: frames.length, ...leaves(frames) };
+        }));
+        const bad = (k) => all.filter((r) => r[k].d > 0.02).map((r) => ` — ${r[k].who} (${r.light}, ${r[k].d.toFixed(2)})`).join('');
+        ok(all.every((r) => r.n > 150 && r.leaf.d <= 0.02 && r.self.d <= 0.02), 'листья не проходят друг сквозь друга' + bad('leaf') + bad('self'));
+        ok(all.every((r) => r.rim.d <= 0.02 && r.soil.d <= 0.02), 'листья не задевают корзинку и не ныряют в землю' + bad('rim') + bad('soil'));
       },
       async () => { // повернули телефон
         const P = await start({ nogpu: true }), { page } = P; await P.born(); await P.at(1200);
