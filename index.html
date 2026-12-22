@@ -2,11 +2,11 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-22·9ee6d1dd">
+<meta name="app-build" content="2026-12-22·5e2fa7ec">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5ebdc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17110c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,74 +24,75 @@
 -->
 <style>
   :root {
-    --bg: #f2f2f7;
-    --card: #ffffff;
-    --card2: #f7f7fa;
-    --text: #1c1c1e;
-    --muted: #6c6c70;
-    --line: #d8d8de;
-    --accent: #1f8a4c;
-    --accent-soft: #e3f4e9;
+    --bg: #f5ebdc;
+    --card: #fffaf1;
+    --card2: #f3e7d4;
+    --text: #2e2117;
+    --muted: #766350;
+    --line: #e8dac4;
+    --accent: #2f7a43;
+    --accent-soft: #e3eed6;
     --accent-text: #ffffff;
-    --field: #ffffff;
-    --bar: rgba(249, 249, 251, .92);
-    --ok: #248a3d;
-    --warn: #c56a00;
-    --bad: #d70015;
-    --info: #0a6fd6;
-    --ok-bg: #e5f6e9;
-    --warn-bg: #fff2df;
-    --bad-bg: #ffe5e7;
-    --info-bg: #e3effc;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .05);
-    --radius: 16px;
+    --field: #fffdf8;
+    --bar: rgba(253, 247, 237, .93);
+    --ok: #3f8a3d;
+    --warn: #b9650a;
+    --bad: #c0392b;
+    --info: #36759c;
+    --ok-bg: #e7f1da;
+    --warn-bg: #fbeacb;
+    --bad-bg: #fbe0d6;
+    --info-bg: #e4eef0;
+    --shadow: 0 1px 2px rgba(96, 62, 22, .07), 0 8px 24px rgba(96, 62, 22, .06);
+    --radius: 20px;
+    --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #000000;
-      --card: #1c1c1e;
-      --card2: #2c2c2e;
-      --text: #f2f2f7;
-      --muted: #a1a1a8;
-      --line: #38383c;
-      --accent: #30c26a;
-      --accent-soft: #15301f;
-      --accent-text: #00210d;
-      --field: #2c2c2e;
-      --bar: rgba(22, 22, 24, .9);
-      --ok: #30d158;
-      --warn: #ffb340;
-      --bad: #ff6961;
-      --info: #5eb1ff;
-      --ok-bg: #15301f;
-      --warn-bg: #3a2a10;
-      --bad-bg: #3d1517;
-      --info-bg: #10263f;
+      --bg: #17110c;
+      --card: #251c14;
+      --card2: #33281d;
+      --text: #f8eddd;
+      --muted: #baa78f;
+      --line: #43362a;
+      --accent: #86c96b;
+      --accent-soft: #2a3a1f;
+      --accent-text: #12240b;
+      --field: #30251b;
+      --bar: rgba(32, 24, 17, .92);
+      --ok: #86c96b;
+      --warn: #f0ab4e;
+      --bad: #f0806c;
+      --info: #8dbdd8;
+      --ok-bg: #273620;
+      --warn-bg: #43301a;
+      --bad-bg: #462319;
+      --info-bg: #22323a;
       --shadow: none;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #000000;
-    --card: #1c1c1e;
-    --card2: #2c2c2e;
-    --text: #f2f2f7;
-    --muted: #a1a1a8;
-    --line: #38383c;
-    --accent: #30c26a;
-    --accent-soft: #15301f;
-    --accent-text: #00210d;
-    --field: #2c2c2e;
-    --bar: rgba(22, 22, 24, .9);
-    --ok: #30d158;
-    --warn: #ffb340;
-    --bad: #ff6961;
-    --info: #5eb1ff;
-    --ok-bg: #15301f;
-    --warn-bg: #3a2a10;
-    --bad-bg: #3d1517;
-    --info-bg: #10263f;
+    --bg: #17110c;
+    --card: #251c14;
+    --card2: #33281d;
+    --text: #f8eddd;
+    --muted: #baa78f;
+    --line: #43362a;
+    --accent: #86c96b;
+    --accent-soft: #2a3a1f;
+    --accent-text: #12240b;
+    --field: #30251b;
+    --bar: rgba(32, 24, 17, .92);
+    --ok: #86c96b;
+    --warn: #f0ab4e;
+    --bad: #f0806c;
+    --info: #8dbdd8;
+    --ok-bg: #273620;
+    --warn-bg: #43301a;
+    --bad-bg: #462319;
+    --info-bg: #22323a;
     --shadow: none;
     color-scheme: dark;
   }
@@ -114,13 +115,47 @@
   }
   button, input, textarea, select { font: inherit; color: inherit; }
   button { cursor: pointer; touch-action: manipulation; }
-  h1 { font-size: 34px; line-height: 1.15; margin: 0; letter-spacing: -.02em; }
-  h2 { font-size: 22px; line-height: 1.25; margin: 0 0 10px; letter-spacing: -.01em; }
+  h1 { font: 800 34px/1.15 var(--round); margin: 0; letter-spacing: -.01em; }
+  h2 { font: 700 22px/1.25 var(--round); margin: 0 0 10px; }
   h3 { font-size: 19px; margin: 0 0 6px; }
   p { margin: 0 0 12px; }
   p:last-child { margin-bottom: 0; }
   .muted { color: var(--muted); }
   .small { font-size: 16px; }
+
+  /* окно с Кракеном: свет и погода настоящие, картину рисует та же сцена, что в заставке */
+  .win { position: relative; overflow: hidden; background: linear-gradient(#a9cfe0 0 62%, #8a5a31 62%); }
+  .win[data-light="morning"] { background: linear-gradient(#cfe0d8, #f3dfae 62%, #a86b38 62%, #7d4a24); }
+  .win[data-light="sunset"] { background: linear-gradient(#a87a92, #f0b877 62%, #8c451f 62%, #5e2a12); }
+  .win[data-light="night"] { background: linear-gradient(#12203f, #2b4466 62%, #5e2f16 62%, #2c150a); }
+  .win img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .6s ease; }
+  .win img.on { opacity: 1; }
+  .win.nofx::after { content: ''; position: absolute; right: 7%; bottom: 12%; height: 58%; aspect-ratio: 1; border-radius: 23%; background: url(icon-512.png) center / cover; box-shadow: 0 6px 18px rgba(40, 24, 10, .3); }
+  .win.sq { flex-shrink: 0; width: 124px; height: 124px; border-radius: 28px; }
+  .win.sq.nofx::after { inset: 0; height: auto; border-radius: 0; box-shadow: none; }
+  .sky { position: relative; border-radius: 26px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); margin-bottom: 16px; }
+  .sky .win { height: 296px; }
+  .sky .pic { position: relative; color: #fffaf0; text-shadow: 0 1px 10px rgba(24, 10, 0, .55), 0 1px 2px rgba(24, 10, 0, .45); }
+  .sky .pic::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, rgba(24, 12, 2, .50), rgba(24, 12, 2, .26) 34%, rgba(24, 12, 2, 0) 62%), linear-gradient(0deg, rgba(24, 12, 2, .34), rgba(24, 12, 2, 0) 34%); }
+  .sky .st, .sky .sn { position: absolute; z-index: 1; left: 20px; }
+  .sky .st { top: 18px; }
+  .sky .st .sub { font-size: 16px; line-height: 1.35; margin-top: 4px; }
+  .sky .st .sub span { display: block; }
+  .sky .sn { bottom: 16px; }
+  .sky .sn b { display: block; font: 700 46px/1 var(--round); letter-spacing: -.02em; }
+  .sky .sn span { display: block; font-size: 17px; font-weight: 600; line-height: 1.25; margin-top: 4px; max-width: 170px; }
+  .sky .iconbtn { position: absolute; z-index: 1; right: 14px; top: 14px; background: rgba(40, 22, 8, .36); color: #fffaf0; box-shadow: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .wxon { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 20px; border: 0; background: transparent; text-align: left; font-size: 17px; line-height: 1.25; }
+  .wxon svg { width: 30px; height: 30px; flex-shrink: 0; }
+  .wxon span { flex: 1; }
+  .wxon b { color: var(--accent); font-weight: 600; }
+  .wxrow { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 6px 4px; }
+  .wxrow div { padding: 0 9px; border-left: 1px solid var(--line); min-width: 0; }
+  .wxrow div:first-child { border-left: 0; padding-left: 14px; }
+  .wxrow small { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); }
+  .wxrow b { display: block; font: 700 18px/1.3 var(--round); }
+  .wxsrc { padding: 0 20px 6px; font-size: 12px; color: var(--muted); text-align: right; }
+  .wxsrc a { color: inherit; display: inline-block; padding: 6px 0; }
 
   .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 6px 4px 18px; }
   .top .sub { font-size: 16px; color: var(--muted); margin-top: 4px; }
@@ -133,8 +168,10 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px; }
-  .sec { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 6px 8px; }
+  .sec { font: 700 20px/1.3 var(--round); color: var(--text); margin: 26px 6px 10px; }
   .sec:first-child { margin-top: 0; }
+  .care + .cols .sec:first-child { margin-top: 26px; }
+  .sec small { font: 400 16px/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: var(--muted); white-space: nowrap; }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -150,10 +187,13 @@
   .btns .btn { flex: 1 1 160px; }
 
   /* состояние */
-  .status { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .status { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .mood { flex-shrink: 0; width: 40px; height: 40px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--ok-bg); color: var(--ok); }
+  .mood svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mood.watch { background: var(--warn-bg); color: var(--warn); } .mood.problem { background: var(--bad-bg); color: var(--bad); }
   .dot { width: 12px; height: 12px; border-radius: 6px; flex-shrink: 0; background: var(--muted); }
   .dot.ok { background: var(--ok); } .dot.watch, .dot.warn { background: var(--warn); } .dot.problem, .dot.bad { background: var(--bad); } .dot.info { background: var(--info); }
-  .status b { font-size: 20px; }
+  .status b { font: 700 21px/1.25 var(--round); }
   .when { font-size: 15px; color: var(--muted); margin-top: 10px; }
   .banner { border-radius: 12px; padding: 12px 14px; font-size: 17px; margin: 12px 0 0; }
   .banner.warn { background: var(--warn-bg); color: var(--text); }
@@ -169,8 +209,8 @@
     flex-shrink: 0; width: 44px; height: 44px; margin: -6px 0 -6px -8px; border: 0; background: transparent; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
   }
-  .chk i { width: 28px; height: 28px; border-radius: 14px; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, border-color .15s; }
-  .chk svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  .chk i { width: 28px; height: 28px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--muted) 45%, transparent); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, border-color .15s; }
+  .chk svg { width: 18px; height: 18px; fill: none; stroke: var(--accent-text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
   .task.done .chk i { background: var(--accent); border-color: var(--accent); }
   .task.done .chk svg { opacity: 1; }
   .task.done .ttl { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(128,128,128,.6); }
@@ -179,7 +219,7 @@
   .tmore { font-size: 15px; color: var(--accent); margin-top: -4px; }
   .tbody { display: none; padding: 0 0 14px 44px; font-size: 17px; }
   .task.open .tbody { display: block; }
-  .tbody h4 { margin: 8px 0 2px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .tbody h4 { margin: 8px 0 2px; font: 700 16px/1.4 var(--round); color: var(--muted); }
   .tbody p { margin: 0 0 6px; white-space: pre-line; }
   .tags { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 8px; background: var(--card2); color: var(--muted); margin-left: 6px; vertical-align: 2px; }
   .progress { height: 6px; border-radius: 3px; background: var(--card2); overflow: hidden; margin: 2px 0 6px; }
@@ -224,7 +264,7 @@
   /* дневник */
   .dcard { display: block; width: 100%; text-align: left; border: 0; }
   .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-  .dhead b { font-size: 20px; }
+  .dhead b { font: 700 20px/1.3 var(--round); }
   .dhead span { font-size: 15px; color: var(--muted); white-space: nowrap; }
   .dsum { font-size: 17px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0 10px; }
   .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--muted); }
@@ -249,7 +289,6 @@
 
   /* Кракен */
   .hero { display: flex; align-items: center; gap: 16px; }
-  .hero .aloe { width: 104px; height: 104px; flex-shrink: 0; background: linear-gradient(#eaf7ee, #c7e8d2); border-radius: 24px; }
   .hero h2 { font-size: 28px; margin: 0; }
   .hero p { margin: 2px 0 0; color: var(--muted); font-size: 17px; }
   .kv { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 17px; }
@@ -259,9 +298,9 @@
   .kv .v { flex: 1; }
   .kv .dot { margin-top: 7px; }
   .care { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  .citem { background: var(--card); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); border: 0; text-align: left; width: 100%; display: block; }
-  .citem .ch { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 4px; }
-  .citem .ch svg { width: 26px; height: 26px; flex-shrink: 0; }
+  .citem { background: var(--card); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); border: 0; text-align: left; width: 100%; display: flex; flex-direction: column; }
+  .citem .ch { display: flex; align-items: center; gap: 12px; font: 700 19px/1.25 var(--round); margin-bottom: 8px; }
+  .citem .ch svg { width: 44px; height: 44px; flex-shrink: 0; }
   .citem p { font-size: 17px; margin: 0; }
   .citem .why { display: none; color: var(--muted); margin-top: 8px; }
   .citem.open .why { display: block; }
@@ -270,9 +309,9 @@
   .ev:first-child { border-top: 0; padding-top: 0; }
   .ev .d { color: var(--muted); width: 84px; flex-shrink: 0; }
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-  .fact { background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .fact { background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); }
   .fact small { display: block; font-size: 14px; color: var(--muted); }
-  .fact b { font-size: 20px; }
+  .fact b { font: 700 20px/1.3 var(--round); }
   .seg { display: flex; background: var(--card2); border-radius: 10px; padding: 3px; }
   .seg button { flex: 1; border: 0; background: transparent; min-height: 44px; border-radius: 8px; font-size: 16px; color: var(--muted); }
   .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
@@ -282,7 +321,7 @@
 
   /* вход */
   .setup { max-width: 520px; margin: 8vh auto 0; text-align: center; }
-  .setup .aloe { width: 120px; height: 120px; background: linear-gradient(#eaf7ee, #c7e8d2); border-radius: 28px; margin-bottom: 12px; }
+  .setup .win { margin: 0 auto 14px; }
   .setup .card { text-align: left; margin-top: 20px; }
   .setup input { font-family: ui-monospace, Menlo, monospace; font-size: 16px; }
   .err { color: var(--bad); font-size: 16px; margin-top: 8px; min-height: 22px; }
@@ -304,6 +343,7 @@
   .tabbar svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .tabbar button[aria-current="page"] { color: var(--accent); }
   .tabbar button[aria-current="page"] svg .f { fill: currentColor; }
+  .tabbar button[aria-current="page"] svg .n { stroke: var(--card); }
   .badge { position: absolute; margin-left: 22px; margin-top: -2px; min-width: 18px; height: 18px; border-radius: 9px; background: #ff3b30; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
   .tabbar .ic { position: relative; display: flex; }
 
@@ -350,6 +390,13 @@
     .care { grid-template-columns: 1fr 1fr; }
     .mosaic { grid-template-columns: repeat(4, 1fr); }
     .facts { grid-template-columns: repeat(4, 1fr); }
+    .sky .win { height: 350px; }
+    .sky .st, .sky .sn { left: 28px; }
+    .sky .st .sub { font-size: 18px; }
+    .sky .sn b { font-size: 60px; }
+    .sky .sn span { font-size: 19px; max-width: 260px; }
+    .wxrow { padding: 14px 16px 4px; }
+    .win.sq { width: 148px; height: 148px; }
     .tabbar button { flex-direction: row; justify-content: center; gap: 8px; font-size: 15px; min-height: 50px; }
     .tabbar svg { width: 25px; height: 25px; }
   }
@@ -386,10 +433,10 @@
 
 <nav class="tabbar" id="tabbar" hidden>
   <div class="in">
-    <button type="button" data-tab="today"><span class="ic"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10.5"/><path d="M9.5 14.2l3.1 3.1 6-6.3"/></svg></span><span>Сегодня</span></button>
-    <button type="button" data-tab="diary"><span class="ic"><svg viewBox="0 0 28 28"><path d="M5 5.5h7a3 3 0 0 1 2 1v16a3 3 0 0 0-2-1H5z"/><path d="M23 5.5h-7a3 3 0 0 0-2 1v16a3 3 0 0 1 2-1h7z"/></svg></span><span>Дневник</span></button>
-    <button type="button" data-tab="gallery"><span class="ic"><svg viewBox="0 0 28 28"><rect x="4" y="4" width="11" height="11" rx="2.5"/><rect x="17.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="17.5" y="13" width="6.5" height="11" rx="2"/><rect x="4" y="17.5" width="11" height="6.5" rx="2"/></svg></span><span>Коллаж</span></button>
-    <button type="button" data-tab="plant"><span class="ic"><svg viewBox="0 0 28 28"><path d="M14 22c0-6 0-11 0-17"/><path d="M14 22c-1-5-4-9-8.5-11"/><path d="M14 22c1-5 4-9 8.5-11"/><path d="M14 22c-2-3-5-4-8-4"/><path d="M14 22c2-3 5-4 8-4"/><path d="M8 22h12l-1.5 3.5h-9z"/></svg></span><span>Кракен</span></button>
+    <button type="button" data-tab="today"><span class="ic"><svg viewBox="0 0 28 28"><circle class="f" cx="14" cy="14" r="5"/><path d="M14 3.2v2.6M14 22.2v2.6M3.2 14h2.6M22.2 14h2.6M6.4 6.4l1.8 1.8M19.8 19.8l1.8 1.8M6.4 21.6l1.8-1.8M19.8 8.2l1.8-1.8"/></svg></span><span>Сегодня</span></button>
+    <button type="button" data-tab="diary"><span class="ic"><svg viewBox="0 0 28 28"><path class="f" d="M7.5 3.8h13a2 2 0 0 1 2 2v16.4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V5.8a2 2 0 0 1 2-2z"/><path d="M3.8 9h3.4M3.8 14h3.4M3.8 19h3.4"/><path class="n" d="M11.8 18.3c-.4-5 2-8 6.6-8.6.3 5-2 8.4-6.6 8.6zM11.8 18.3l3-4"/></svg></span><span>Дневник</span></button>
+    <button type="button" data-tab="gallery"><span class="ic"><svg viewBox="0 0 28 28"><rect class="f" x="3.8" y="3.8" width="11.2" height="13" rx="2.6"/><rect class="f" x="18.3" y="3.8" width="5.9" height="6.6" rx="2"/><rect class="f" x="18.3" y="13.7" width="5.9" height="10.5" rx="2"/><rect class="f" x="3.8" y="20.1" width="11.2" height="4.1" rx="1.8"/></svg></span><span>Коллаж</span></button>
+    <button type="button" data-tab="plant"><span class="ic"><svg viewBox="0 0 28 28"><path class="f" d="M14 2.8c1.9 4.3 2.3 9 1.5 14h-3c-.8-5-.4-9.7 1.5-14z"/><path class="f" d="M4.9 6.8c3.9 1.9 6.6 5.3 7.6 10h-2.7C9.3 13.5 7.5 10 4.9 6.8zM23.1 6.8c-3.9 1.9-6.6 5.3-7.6 10h2.7c.5-3.3 2.3-6.8 4.9-10z"/><path class="f" d="M6.2 16.8h15.6l-1.7 7a1.6 1.6 0 0 1-1.6 1.2h-9a1.6 1.6 0 0 1-1.6-1.2z"/><path class="n" d="M7.6 20.7h12.8"/></svg></span><span>Кракен</span></button>
   </div>
 </nav>
 
@@ -405,30 +452,66 @@
 <input type="file" id="fcam" accept="image/*" capture="environment" class="vh" tabindex="-1" aria-hidden="true">
 <input type="file" id="fgal" accept="image/*" multiple class="vh" tabindex="-1" aria-hidden="true">
 <div id="toast" role="status" aria-live="polite"></div>
-<template id="aloe"><!--ALOE--><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="aloe" aria-hidden="true"><g transform="translate(256 352) rotate(-24)"><path d="M -21 0 C -22.05 -80.5, -18.85 -172.5, -11.5 -230 C -5.2 -165.6, 23.1 -87.4, 21 0 Z" fill="#2e7a43"/><path d="M 0 0 C -2.1 -92, -6.8999999999999995 -184, -11.5 -230" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.3" stroke-linecap="round"/><ellipse cx="-5.1" cy="-64.4" rx="2.2" ry="2.4" fill="rgba(220,240,200,.55)"/><ellipse cx="1.7" cy="-92.0" rx="1.9" ry="2.2" fill="rgba(220,240,200,.55)"/><ellipse cx="-5.9" cy="-119.6" rx="1.6" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-2.6" cy="-147.2" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="-8.1" cy="-174.8" rx="0.9" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(22)"><path d="M -21 0 C -22.05 -77.69999999999999, 5.970000000000001 -166.5, 13.32 -222 C 19.62 -159.84, 23.1 -84.36, 21 0 Z" fill="#2e7a43"/><path d="M 0 0 C -2.1 -88.80000000000001, 7.992 -177.60000000000002, 13.32 -222" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.3" stroke-linecap="round"/><ellipse cx="-3.2" cy="-62.2" rx="2.2" ry="2.4" fill="rgba(220,240,200,.55)"/><ellipse cx="5.7" cy="-88.8" rx="1.9" ry="2.2" fill="rgba(220,240,200,.55)"/><ellipse cx="0.8" cy="-115.4" rx="1.6" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="7.6" cy="-142.1" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="6.3" cy="-168.7" rx="0.9" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(3)"><path d="M -22 0 C -23.1 -91.69999999999999, -2.459999999999999 -196.5, 5.24 -262 C 11.84 -188.64, 24.200000000000003 -99.56, 22 0 Z" fill="#357f47"/><path d="M 0 0 C -2.2 -104.80000000000001, 3.144 -209.60000000000002, 5.24 -262" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.7" stroke-linecap="round"/><ellipse cx="-4.0" cy="-73.4" rx="2.3" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="4.5" cy="-104.8" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="-1.5" cy="-136.2" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="4.4" cy="-167.7" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="1.5" cy="-199.1" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(-58)"><path d="M -22 0 C -23.1 -71.75, -32.3 -153.75, -24.599999999999998 -205 C -18 -147.6, 24.200000000000003 -77.9, 22 0 Z" fill="#3c8d50"/><path d="M 0 0 C -2.2 -82, -14.759999999999998 -164, -24.599999999999998 -205" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.7" stroke-linecap="round"/><ellipse cx="-6.4" cy="-57.4" rx="2.3" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="-0.2" cy="-82.0" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="-9.6" cy="-106.6" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-7.9" cy="-131.2" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="-15.7" cy="-155.8" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(60)"><path d="M -22 0 C -23.1 -70, 16.3 -150, 24 -200 C 30.6 -144, 24.200000000000003 -76, 22 0 Z" fill="#3c8d50"/><path d="M 0 0 C -2.2 -80, 14.399999999999999 -160, 24 -200" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.7" stroke-linecap="round"/><ellipse cx="-2.6" cy="-56.0" rx="2.3" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="7.5" cy="-80.0" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="3.5" cy="-104.0" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="12.0" cy="-128.0" rx="1.3" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="12.4" cy="-152.0" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(-38)"><path d="M -23 0 C -24.150000000000002 -75.25, -25.25 -161.25, -17.2 -215 C -10.3 -154.79999999999998, 25.3 -81.7, 23 0 Z" fill="#46985a"/><path d="M 0 0 C -2.3000000000000003 -86, -10.319999999999999 -172, -17.2 -215" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="8.0" stroke-linecap="round"/><ellipse cx="-6.0" cy="-60.2" rx="2.5" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="1.1" cy="-86.0" rx="2.1" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="-7.7" cy="-111.8" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-4.7" cy="-137.6" rx="1.4" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="-11.5" cy="-163.4" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(40)"><path d="M -23 0 C -24.150000000000002 -73.5, 8.750000000000002 -157.5, 16.8 -210 C 23.7 -151.2, 25.3 -79.8, 23 0 Z" fill="#46985a"/><path d="M 0 0 C -2.3000000000000003 -84, 10.08 -168, 16.8 -210" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="8.0" stroke-linecap="round"/><ellipse cx="-3.3" cy="-58.8" rx="2.5" ry="2.5" fill="rgba(220,240,200,.55)"/><ellipse cx="6.6" cy="-84.0" rx="2.1" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="1.5" cy="-109.2" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="9.2" cy="-134.4" rx="1.4" ry="1.9" fill="rgba(220,240,200,.55)"/><ellipse cx="8.2" cy="-159.6" rx="1.0" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(-12)"><path d="M -20 0 C -21 -62.99999999999999, -12.399999999999999 -135, -5.3999999999999995 -180 C 0.6000000000000005 -129.6, 22 -68.4, 20 0 Z" fill="#56a868"/><path d="M 0 0 C -2 -72, -3.2399999999999998 -144, -5.3999999999999995 -180" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.0" stroke-linecap="round"/><ellipse cx="-4.5" cy="-50.4" rx="2.1" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="2.5" cy="-72.0" rx="1.8" ry="2.2" fill="rgba(220,240,200,.55)"/><ellipse cx="-4.1" cy="-93.6" rx="1.5" ry="2.0" fill="rgba(220,240,200,.55)"/><ellipse cx="-0.2" cy="-115.2" rx="1.2" ry="1.8" fill="rgba(220,240,200,.55)"/><ellipse cx="-4.5" cy="-136.8" rx="0.9" ry="1.7" fill="rgba(220,240,200,.55)"/></g><g transform="translate(256 352) rotate(14)"><path d="M -19 0 C -19.95 -59.49999999999999, 0.15000000000000036 -127.5, 6.8 -170 C 12.5 -122.39999999999999, 20.900000000000002 -64.6, 19 0 Z" fill="#56a868"/><path d="M 0 0 C -1.9000000000000001 -68, 4.08 -136, 6.8 -170" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="6.6" stroke-linecap="round"/><ellipse cx="-3.3" cy="-47.6" rx="2.0" ry="2.3" fill="rgba(220,240,200,.55)"/><ellipse cx="4.3" cy="-68.0" rx="1.7" ry="2.1" fill="rgba(220,240,200,.55)"/><ellipse cx="-0.7" cy="-88.4" rx="1.4" ry="2.0" fill="rgba(220,240,200,.55)"/><ellipse cx="4.7" cy="-108.8" rx="1.1" ry="1.8" fill="rgba(220,240,200,.55)"/><ellipse cx="2.7" cy="-129.2" rx="0.8" ry="1.7" fill="rgba(220,240,200,.55)"/></g><path d="M 150 340 L 362 340 L 340 468 Q 256 478 172 468 Z" fill="#dcbd8c"/><path d="M 151.7 350 Q 256 357 360.3 350" fill="none" stroke="#b8915a" stroke-width="9" stroke-linecap="round"/><path d="M 155.2 370 Q 256 377 356.8 370" fill="none" stroke="#c9a46d" stroke-width="9" stroke-linecap="round"/><path d="M 158.6 390 Q 256 397 353.4 390" fill="none" stroke="#b8915a" stroke-width="9" stroke-linecap="round"/><path d="M 162.0 410 Q 256 417 350.0 410" fill="none" stroke="#c9a46d" stroke-width="9" stroke-linecap="round"/><path d="M 165.5 430 Q 256 437 346.5 430" fill="none" stroke="#b8915a" stroke-width="9" stroke-linecap="round"/><path d="M 168.9 450 Q 256 457 343.1 450" fill="none" stroke="#c9a46d" stroke-width="9" stroke-linecap="round"/><path d="M 176.5 346 L 193.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 203.0 346 L 214.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 229.5 346 L 235.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 256.0 346 L 256.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 282.5 346 L 277.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 309.0 346 L 298.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 335.5 346 L 319.0 464" stroke="rgba(120,85,40,.28)" stroke-width="5"/><path d="M 144 340 Q 256 356 368 340" fill="none" stroke="#a9824f" stroke-width="12" stroke-linecap="round"/></svg><!--/ALOE--></template>
+<script>
+// ————— Свет и погода —————
+// Прогноз Open-Meteo лежит на устройстве (kraken:wx, загружает приложение ниже). Отсюда его берут и заставка, и окно
+// на «Сегодня»: по часу — вид за окном, по восходу и закату — свет. Нет прогноза — ясно, свет по времени на Бали.
+// Для проверок: ?light=morning|day|sunset|night, ?wx=clear|partly|cloudy|drizzle|rain|pour|storm.
+window.KrakenSky = (() => {
+  'use strict';
+  const LIGHTS = ['morning', 'day', 'sunset', 'night'], KINDS = ['clear', 'partly', 'cloudy', 'drizzle', 'rain', 'pour', 'storm'];
+  const H = 3600000, Q = new URLSearchParams(location.search);
+  const read = () => { try { return JSON.parse(localStorage.getItem('kraken:wx') || 'null'); } catch (e) { return null; } };
+  // код погоды ВМО → вид за окном
+  const kindOf = (c) => c >= 95 ? 'storm' : [65, 67, 82].includes(c) ? 'pour' : [55, 57, 63, 81].includes(c) ? 'rain' : [51, 53, 56, 61, 66, 80].includes(c) ? 'drizzle' : c >= 3 ? 'cloudy' : c === 2 ? 'partly' : 'clear';
+  // погода на миг ms: свежий замер (до 45 минут) или прогноз на этот час. {t, hum, mm, code}; нет данных — null
+  function at(ms, w) {
+    if (!w || !w.at || ms < w.at - H) return null;
+    if (w.cur && ms - w.at < 0.75 * H) return w.cur;
+    const i = Math.round((ms / 1000 - w.h0) / 3600), h = w.h && w.h[i];
+    return h && ms - w.at < 48 * H ? { t: h[0], hum: h[1], mm: h[2], code: h[3] } : null;
+  }
+  function light(ms, w) {
+    const sun = w && w.sun;
+    if (sun && sun.length && ms > sun[0][0] - 6 * H && ms < sun[sun.length - 1][1] + 5 * H) {
+      for (const [r, s] of sun) { if (ms < r - 0.5 * H || ms > s + 0.28 * H) continue; return ms < r + 4 * H ? 'morning' : ms < s - 2.1 * H ? 'day' : 'sunset'; }
+      return 'night';
+    }
+    const h = (ms / H + 8) % 24; // Бали: UTC+8, без перевода часов
+    return h >= 5.5 && h < 10 ? 'morning' : h >= 10 && h < 16.5 ? 'day' : h >= 16.5 && h < 18.8 ? 'sunset' : 'night';
+  }
+  function now(ms) {
+    ms = ms || Date.now(); const w = read(), a = at(ms, w);
+    const wx = Q.get('wx') || (Q.has('rain') ? (Q.get('rain') === '1' ? 'rain' : 'clear') : '');
+    return { light: LIGHTS.includes(Q.get('light')) ? Q.get('light') : light(ms, w), kind: KINDS.includes(wx) ? wx : a ? kindOf(a.code) : 'clear', now: a };
+  }
+  return { read, at, light, kindOf, now, LIGHTS, KINDS };
+})();
+</script>
+
 <script>
 // ————— Заставка: Кракен вырывается из земли —————
 // Настоящая объёмная сцена на одном холсте (WebGL 2): плетёная корзинка на столе у окна, земля вздрагивает,
 // из неё щупальцами вырываются листья, тянутся к свету, твердеют в розетку алоэ, последней падает капля.
 // Комната рисуется один раз при запуске; дальше в каждом кадре — только расчёт изгиба листьев и отрисовка, без новой работы.
-// Свет — по времени на Бали (утро, день, закат, ночь), примерно в каждый четвёртый запуск — дождь.
-// Для проверок: ?light=morning|day|sunset|night, ?rain=1|0, SplashScene.seek(мс).
-window.SplashScene = (() => {
+// Свет и погода — от KrakenSky: ясно, облачно, дождь трёх видов, гроза с мягкими зарницами.
+// Две работы: заставка (o.root — куда вставить холст) и неподвижная картина для окна на «Сегодня» (o.still — размер и ракурс,
+// o.done(blob) — готовая картинка). Для проверок: SplashScene.seek(мс).
+window.KrakenScene = (o) => {
   'use strict';
-  const root = document.getElementById('splash');
-  if (!root || window.__noSplash || /[?&](v=|splash=0)/.test(location.search)) return null;
+  const root = o.root, STILL = o.still || null;
   const T0 = performance.now(), END = 10, TAU = Math.PI * 2;
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t;
   const ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const Q = new URLSearchParams(location.search), RAD = Math.PI / 180;
+  const RAD = Math.PI / 180;
 
   // ===== время суток и погода =====
-  const hour = ((Date.now() / 3600000 + 8) % 24); // Бали: UTC+8, без перевода часов
-  const LIGHTS = ['morning', 'day', 'sunset', 'night'];
-  const mode = LIGHTS.includes(Q.get('light')) ? Q.get('light') : hour >= 5.5 && hour < 10 ? 'morning' : hour >= 10 && hour < 16.5 ? 'day' : hour >= 16.5 && hour < 18.8 ? 'sunset' : 'night';
-  const rain = Q.has('rain') ? Q.get('rain') === '1' : Math.random() < 0.25;
+  const mode = o.light, KIND = o.kind;
+  // насколько небо затянуто (0 — ясно, 1 — дождевая хмарь) и сила дождя
+  const [veil, wetness] = { clear: [0, 0], partly: [0.16, 0], cloudy: [0.72, 0], drizzle: [0.90, 0.35], rain: [1, 0.65], pour: [1, 1], storm: [1, 0.9] }[KIND];
+  const rain = wetness > 0, grey = veil > 0.5, STORM = KIND === 'storm', heavy = STORM || KIND === 'pour';
   const dirOf = (az, el) => { const a = az * RAD, e = el * RAD; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; }; // откуда светит: az — вправо от окна
   // L — главный свет, K — его цвет, W — свет самого окна, F — свет комнаты, R — контур со стороны окна; pat — солнце рисует на столе окно; soft — мягкость тени; out — яркость улицы
   const LOOK = {
@@ -438,13 +521,19 @@ window.SplashScene = (() => {
     night: { L: [0.52, 0.72, 0.46], K: [1.55, 1.04, 0.58], W: [0.10, 0.155, 0.29], F: [0.12, 0.085, 0.06], R: [0.34, 0.50, 0.85], pat: 0, soft: 1.5, out: 1.15, ex: 1.12, beam: [0.4, 0.55, 0.9, 0.006] },
   };
   const LK = Object.assign({}, LOOK[mode]);
-  if (rain && mode !== 'night') Object.assign(LK, { L: [-0.22, 0.72, -0.66], K: { morning: [0.95, 1.0, 1.02], day: [1.15, 1.25, 1.3], sunset: [0.98, 0.84, 0.84] }[mode], W: { morning: [0.80, 0.88, 0.94], day: [0.92, 1.02, 1.10], sunset: [0.72, 0.64, 0.70] }[mode], F: [0.32, 0.27, 0.22], pat: 2, soft: 3.4, out: 0.66, ex: 1.12, beam: [0.8, 0.9, 1, 0.012] });
+  if (grey && mode !== 'night') Object.assign(LK, { L: [-0.22, 0.72, -0.66], K: { morning: [0.95, 1.0, 1.02], day: [1.15, 1.25, 1.3], sunset: [0.98, 0.84, 0.84] }[mode], W: { morning: [0.80, 0.88, 0.94], day: [0.92, 1.02, 1.10], sunset: [0.72, 0.64, 0.70] }[mode], F: [0.32, 0.27, 0.22], pat: 2, soft: 3.4, out: 0.66, ex: 1.12, beam: [0.8, 0.9, 1, 0.012] });
+  { const mul = (k, m) => { LK[k] = LK[k].map((v) => v * m); };
+    if (KIND === 'partly') { mul('K', 0.88); mul('W', 1.03); LK.soft *= 1.5; LK.beam = [...LK.beam.slice(0, 3), LK.beam[3] * 0.6]; }
+    if (KIND === 'cloudy') { mul('K', 1.12); mul('W', 1.06); LK.out *= mode === 'night' ? 0.8 : 1.12; }
+    if (KIND === 'pour') { mul('K', 0.82); mul('W', 0.84); LK.out *= 0.80; }
+    if (STORM) { mul('K', mode === 'night' ? 0.96 : 0.74); mul('W', 0.74); LK.out *= 0.76; }
+    if (grey && mode === 'night') { mul('R', 0.55); } }
   { const l = Math.hypot(...LK.L); LK.L = LK.L.map((v) => v / l); }
 
   // ===== шейдеры =====
   const HEAD = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-uniform mat4 VP, LVP; uniform vec3 eye, L, K, W, F, R; uniform vec4 mo, zm; uniform vec2 res; uniform float ex;
+uniform mat4 VP, LVP; uniform vec3 eye, L, K, W, F, R; uniform vec4 mo, zm; uniform vec2 res; uniform float ex, fl;
 `;
   const NOISE = `
 float h11(float n){ return fract(sin(n * 127.1) * 43758.5453); }
@@ -470,7 +559,7 @@ vec4 fin(vec3 c, float a){ vec2 s = gl_FragCoord.xy / res - vec2(.5, .56); float
   const SHADOW = `
 uniform sampler2DShadow sm;
 float shade(vec3 p, float r){ vec3 s = (LVP * vec4(p, 1.)).xyz * .5 + .5; if (any(lessThan(s, vec3(.002))) || any(greaterThan(s, vec3(.998)))) return 1.; float k = 0.; for (int i = 0; i < 10; i++) { float f = sqrt((float(i) + .5) / 10.) * r / 1024., a = float(i) * 2.39996; k += texture(sm, vec3(s.xy + vec2(cos(a), sin(a)) * f, s.z)); } return k / 10.; }
-vec3 amb(vec3 n){ return W * pow(.5 + .5 * dot(n, vec3(0., .33, -.944)), 1.4) * 1.15 + F * (.55 + .45 * dot(n, vec3(.15, .45, .88))) + vec3(.16, .075, .03) * dot(W + F, vec3(.4)) * max(-n.y, 0.); }
+vec3 amb(vec3 n){ return (W + fl * vec3(.50, .58, .78)) * pow(.5 + .5 * dot(n, vec3(0., .33, -.944)), 1.4) * 1.15 + F * (.55 + .45 * dot(n, vec3(.15, .45, .88))) + vec3(.16, .075, .03) * dot(W + F, vec3(.4)) * max(-n.y, 0.); }
 float spec(vec3 n, vec3 v, float g){ vec3 h = normalize(L + v); return pow(max(dot(n, h), 0.), g) * (g + 8.) * .04; }
 `;
   const src = {
@@ -495,7 +584,7 @@ void main(){
     vec3 hv = normalize(L + v); lit += K * k * .05 * pow(max(hv.y, 0.), 60.);
     vec3 A = pow(aces(lit * ex), vec3(1. / 2.2)), B = pow(aces(amt * ex), vec3(1. / 2.2)); al = clamp(dot(B, vec3(.33)) / max(dot(A, vec3(.33)), .001), 0., .996); c = lit;
   } else {
-    float x = cell(w.x), b = .16, op = pane(w.xy, b), fo = band(x - 1., 21.6, b) * (1. - smoothstep(77.6, 78., w.y)) * smoothstep(3.9, 4.2, w.y), cl = cloth(x); vec3 st = op <= 0. ? vec3(0.) : street(w.xy + (wet > .5 ? (vec2(fbm(w.xy * vec2(1.1, .28)), fbm(w.xy * vec2(1., .35) + 9.)) - .5) * vec2(1.7, 2.6) : vec2(0.)), wet > .5 ? 1.15 : .85), wrap = fo * (1. - op) <= 0. ? vec3(0.) : street(w.xy, 5.) * pane(w.xy, 3.4);
+    float x = cell(w.x), b = .16, op = pane(w.xy, b), fo = band(x - 1., 21.6, b) * (1. - smoothstep(77.6, 78., w.y)) * smoothstep(3.9, 4.2, w.y), cl = cloth(x); vec3 st = op <= 0. ? vec3(0.) : street(w.xy + (wet > .5 ? (vec2(fbm(w.xy * vec2(1.1, .28)), fbm(w.xy * vec2(1., .35) + 9.)) - .5) * vec2(1.7, 2.6) * wet : vec2(0.)), wet > .5 ? 1. + .15 * wet : .85), wrap = fo * (1. - op) <= 0. ? vec3(0.) : street(w.xy, 5.) * pane(w.xy, 3.4);
     float ins = smoothstep(-19. - b, -19. + b, x) * (1. - smoothstep(21. - b, 21. + b, x)) * smoothstep(4.6 - b, 4.6 + b, w.y);
     vec3 pl = vec3(.62, .56, .48) * (F * 1.1 + W * .10) * (.86 + .22 * fbm(w.xy * 1.3)) * (.8 + .4 * fbm(w.xy * .07));
     pl = mix(vec3(.20, .095, .04) * (F * 1.5 + W * .12), pl, smoothstep(3.0, 3.5, abs(w.y - 1.)) ); // подоконник
@@ -513,7 +602,10 @@ void main(){
   o = fin(c, 1.); o.a = al;
 }`],
     show: [`in vec2 p; out vec2 u; out vec3 vd; uniform vec4 cam; uniform vec3 ax; void main(){ vec2 s = (p * .5 + .5) * res; s.y = res.y - s.y; vec2 z = (s - cam.xy) / zm.x + cam.xy; u = vec2(z.x / res.x, 1. - z.y / res.y); vd = vec3((z.x - cam.x) / cam.z, 0., 0.) + vec3(0., ax.y, -ax.x) * ((cam.y - z.y) / cam.z) - vec3(0., ax.x, ax.y); gl_Position = vec4(p, .9999, 1.); }`, LIB + SHADOW + `
-in vec2 u; in vec3 vd; out vec4 o; uniform sampler2D room; void main(){ vec4 c = texture(room, u); if (c.a < .998 && vd.y < 0.) { vec3 g = eye - vd * (eye.y / vd.y); float r = length(g.xz); float s = shade(g + vec3(0., .02, 0.), (2.2 + clamp(r - 8., 0., 26.) * .34) * mo.y); float k = mix(c.a, 1., s); c.rgb *= pow(vec3(k), vec3(1.06, 1., .93)); } o = vec4(c.rgb * zm.y, 1.); }`],
+in vec2 u; in vec3 vd; out vec4 o; uniform sampler2D room; void main(){ vec4 c = texture(room, u); if (c.a < .998 && vd.y < 0.) { vec3 g = eye - vd * (eye.y / vd.y); float r = length(g.xz); float s = shade(g + vec3(0., .02, 0.), (2.2 + clamp(r - 8., 0., 26.) * .34) * mo.y); float k = mix(c.a, 1., s); c.rgb *= pow(vec3(k), vec3(1.06, 1., .93)); }
+  if (fl > .001) { vec3 g = eye - vd * (eye.y / vd.y); if (vd.y < 0. && g.z > -21.) c.rgb *= 1. + fl * vec3(.42, .50, .66) * smoothstep(40., -20., g.z); // зарница: небо, занавески, отсвет на столе
+    else { vec3 q = eye + vd * ((-26. - eye.z) / vd.z); float op = pane(q.xy, .16), cl = cloth(cell(q.x)); c.rgb += fl * vec3(.86, .95, 1.22) * (op * mix(.10, .42, smoothstep(12., 62., q.y)) * (1. - .55 * cl) + (1. - op) * .035) * (1. - c.rgb * .6); } }
+  o = vec4(c.rgb * zm.y, 1.); }`],
     // корзинка: плетение из плоских полосок
     basket: [`in vec3 p; in vec3 n; in vec2 t; out vec3 wp, wn; out vec2 uv; uniform float sk; void main(){ wp = p; wp.x += sk * p.y / 11.; wn = n; uv = t; gl_Position = VP * vec4(wp, 1.); }`, LIB + SHADOW + `
 in vec3 wp, wn; in vec2 uv; out vec4 o; const float NS = 26., ROW = 9.;
@@ -592,8 +684,8 @@ in vec2 q; in vec4 e; in vec3 wp; out vec4 o; uniform sampler2D room; uniform ve
     // дождь: капли на стекле (преломляют улицу) и струи за ним
     wet: [`in vec2 c; in vec4 i; in vec4 j; out vec2 q; out vec4 e; out vec2 w; void main(){ q = c; e = j; w = i.xy + c * i.zw; gl_Position = VP * vec4(w, -25.6, 1.); }`, LIB + `
 in vec2 q; in vec4 e; in vec2 w; out vec4 o; uniform sampler2D sky; uniform float outK; void main(){ float x = cell(w.x), op = pane(w, .1) * (1. - max(1. - smoothstep(-13.9, -13.1, x), smoothstep(15.4, 16.2, x)) * .92); 
-  if (e.x > .5) { float k = (1. - q.x * q.x) * smoothstep(-1., .6, q.y) * smoothstep(1., .8, q.y); o = vec4(W * .55 * k * e.y * op * zm.y, k * e.y * op * .15); return; }
-  vec2 s = q; s.x *= 1. + .35 * max(q.y, 0.) ; float r = length(s); float al = smoothstep(1., .72, r) * op * e.y; if (al < .004) discard; vec2 uv = vec2((w.x - q.x * 7. + 70.) / 140., 1. - (w.y - q.y * 9. + 5.) / 90.); vec3 c = pow(texture(sky, clamp(uv, .01, .99)).rgb, vec3(2.2)) * outK * 1.5; c *= .62 + .75 * smoothstep(.7, -.9, q.y); c *= mix(1., .45, smoothstep(.62, 1., r)); c += W * .9 * smoothstep(.34, .10, length(q - vec2(-.25, .45))); o = fin(c * zm.y, al); }`],
+  if (e.x > .5) { float k = (1. - q.x * q.x) * smoothstep(-1., .6, q.y) * smoothstep(1., .8, q.y); o = vec4((W + fl + .10) * .55 * k * e.y * op * zm.y, k * e.y * op * .15); return; }
+  vec2 s = q; s.x *= 1. + .35 * max(q.y, 0.) ; float r = length(s); float al = smoothstep(1., .72, r) * op * e.y; if (al < .004) discard; vec2 uv = vec2((w.x - q.x * 7. + 70.) / 140., 1. - (w.y - q.y * 9. + 5.) / 90.); vec3 c = pow(texture(sky, clamp(uv, .01, .99)).rgb, vec3(2.2)) * outK * 1.5; c *= .62 + .75 * smoothstep(.7, -.9, q.y); c *= mix(1., .45, smoothstep(.62, 1., r)); c += W * .9 * smoothstep(.34, .10, length(q - vec2(-.25, .45))); o = fin(c * (1. + fl * 1.3) * zm.y, al); }`],
     // полоса загрузки — растущий стебель
     vine: [`in vec2 p; uniform vec4 box; out vec2 q; void main(){ vec2 s = mix(box.xy, box.xy + box.zw, p * .5 + .5); q = s - box.xy; gl_Position = vec4(s.x / res.x * 2. - 1., 1. - s.y / res.y * 2., 0., 1.); }`, `
 in vec2 q; out vec4 o; uniform vec4 box; uniform vec3 vn; // доля, масштаб, видимость
@@ -608,7 +700,7 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
 
   // ===== видеочип =====
   let cv, gl, PAR, PR = {}, failed = false, gone = false, born = 0, raf = 0, clockMs = 0, held = false, lost = false;
-  const info = { light: mode, rain, ms: 0, full: false };
+  const info = { light: mode, kind: KIND, rain, ms: 0, full: false };
   function compile() {
     const sh = (type, s) => { const x = gl.createShader(type); gl.shaderSource(x, HEAD + s); gl.compileShader(x); return x; };
     for (const k in src) { const p = gl.createProgram(), vs = sh(gl.VERTEX_SHADER, src[k][0]), fs = sh(gl.FRAGMENT_SHADER, src[k][1]); gl.attachShader(p, vs); gl.attachShader(p, fs); ['p', 'n', 't', 'a', 'c', 'i', 'j'].forEach((n, i) => gl.bindAttribLocation(p, { p: 0, n: 1, t: 2, a: 0, c: 0, i: 1, j: 2 }[n], n)); gl.linkProgram(p); PR[k] = { p, vs, fs, u: null }; }
@@ -641,8 +733,10 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
   function paintSky(x, near) {
     const r = rng(near ? 41 : mode === 'night' ? 5 : 9), U = 8, X = (u) => (u + 70) * U, Y = (v) => SH - (v + 5) * U;
     // небо сверху вниз (3), вулкан, дальний лес, поля, ближняя зелень; потом — свет на листве и вода в террасах
-    const P = rain ? { morning: ['#8b98a2', '#a7b1b5', '#c6cbc7', '#8a979c', '#6a7d73', '#4a6a50', '#27402e', '#6f8a6c', '#b9c4c2'], day: ['#8f9ea8', '#acb9bf', '#ccd4d4', '#8d9ca1', '#657b70', '#46694e', '#253f2d', '#6b8a69', '#bcc9c9'], sunset: ['#686779', '#93868d', '#c2a598', '#7c7680', '#5c6262', '#42544a', '#202e26', '#6c7462', '#b79f98'], night: ['#0a121f', '#101b2b', '#1c2a3a', '#111b28', '#0e1820', '#0a1518', '#050b0c', '#13211f', '#1f3040'] }[mode]
-      : { morning: ['#5c9bcb', '#b3cfd6', '#ffd999', '#8a9fb8', '#7d9a7c', '#5f8d45', '#234a26', '#c0cf6e', '#ffe9bd'], day: ['#2f7fcb', '#73b4e4', '#cfe6f0', '#7f9fbd', '#5f9168', '#4c9040', '#1c5227', '#a4cf5c', '#cfe9f2'], sunset: ['#454a85', '#cf6d7c', '#ffb866', '#80607c', '#5a4f5e', '#4b5238', '#17201a', '#c08a4c', '#ffbd86'], night: ['#0a1330', '#13264a', '#2b486e', '#182b49', '#10212f', '#0d1f1d', '#040a09', '#1b3530', '#3a5c80'] }[mode];
+    const PR0 = { morning: ['#8b98a2', '#a7b1b5', '#c6cbc7', '#8a979c', '#6a7d73', '#4a6a50', '#27402e', '#6f8a6c', '#b9c4c2'], day: ['#8f9ea8', '#acb9bf', '#ccd4d4', '#8d9ca1', '#657b70', '#46694e', '#253f2d', '#6b8a69', '#bcc9c9'], sunset: ['#686779', '#93868d', '#c2a598', '#7c7680', '#5c6262', '#42544a', '#202e26', '#6c7462', '#b79f98'], night: ['#0a121f', '#101b2b', '#1c2a3a', '#111b28', '#0e1820', '#0a1518', '#050b0c', '#13211f', '#1f3040'] }[mode],
+      PC = { morning: ['#5c9bcb', '#b3cfd6', '#ffd999', '#8a9fb8', '#7d9a7c', '#5f8d45', '#234a26', '#c0cf6e', '#ffe9bd'], day: ['#2f7fcb', '#73b4e4', '#cfe6f0', '#7f9fbd', '#5f9168', '#4c9040', '#1c5227', '#a4cf5c', '#cfe9f2'], sunset: ['#454a85', '#cf6d7c', '#ffb866', '#80607c', '#5a4f5e', '#4b5238', '#17201a', '#c08a4c', '#ffbd86'], night: ['#0a1330', '#13264a', '#2b486e', '#182b49', '#10212f', '#0d1f1d', '#040a09', '#1b3530', '#3a5c80'] }[mode];
+    const hex = (c) => [1, 3, 5].map((i) => parseInt(c.substr(i, 2), 16)), dim = STORM ? 0.70 : KIND === 'pour' ? 0.86 : 1;
+    const P = PC.map((c, i) => { const a = hex(c), b = hex(PR0[i]); return 'rgb(' + a.map((v, j) => Math.round(mix(v, b[j], veil) * (i < 4 ? dim : (1 + dim) / 2) * (STORM && j === 2 ? 1.07 : 1))) + ')'; });
     const glow = (a, b, R0, c, k) => { const q = x.createRadialGradient(a, b, 0, a, b, R0); q.addColorStop(0, `rgba(${c},${k})`); q.addColorStop(0.35, `rgba(${c},${k * 0.38})`); q.addColorStop(1, `rgba(${c},0)`); x.fillStyle = q; x.fillRect(a - R0, b - R0, R0 * 2, R0 * 2); };
     const puff = (cx, cy, w, h, c, k, n) => { for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()); x.save(); x.translate(cx + Math.cos(a) * d * w, cy + Math.sin(a) * d * h); x.scale(1.7, 1); glow(0, 0, h * (0.6 + r() * 0.9), c, k); x.restore(); } };
     const grove = (y, a, s, n, R0, cols) => { for (let i = 0; i < n; i++) { const u = -70 + 140 * (i + r()) / n, v = y + a * Math.sin((u + 70) / 2.5 * 0.23 + s), R1 = R0 * (0.55 + r() * 0.9); x.fillStyle = cols[Math.floor(r() * cols.length)]; x.beginPath(); x.ellipse(X(u), Y(v + R1 * 0.2), R1 * U * 1.15, R1 * U * 0.8, 0, 0, TAU); x.fill(); } };
@@ -660,16 +754,22 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
     }
     let g = x.createLinearGradient(0, 0, 0, Y(16)); g.addColorStop(0, P[0]); g.addColorStop(0.55, P[1]); g.addColorStop(1, P[2]); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
     const cloud = (u, v, w, lit, sh) => { for (let i = 0; i < 26; i++) { const a = r() * 2 - 1, q = (1 - a * a), cx = X(u) + a * w, cy = Y(v) - r() * q * w * 0.42, R1 = w * (0.12 + 0.20 * q * (0.5 + r() * 0.5)); glow(cx, cy + R1 * 0.35, R1, sh, 0.5); glow(cx, cy, R1, lit, 0.75); } };
-    if (rain) for (let i = 0; i < 11; i++) puff(r() * SW, Y(44 + r() * 42), 130, 34, i % 3 ? (mode === 'night' ? '6,10,18' : '92,102,111') : (mode === 'night' ? '36,48,64' : '216,221,223'), mode === 'night' ? 0.3 : 0.18, 12);
-    else if (mode === 'day') { cloud(-20, 45, 78, '255,255,255', '170,194,214'); cloud(13, 40, 62, '255,255,255', '176,200,218'); cloud(42, 50, 90, '255,255,255', '170,194,214'); cloud(-48, 52, 84, '255,255,255', '170,194,214'); }
-    else if (mode === 'morning') { glow(X(-3), Y(34), 360, '255,222,150', 1); glow(X(-3), Y(34), 60, '255,252,232', 1); cloud(14, 45, 70, '255,240,214', '206,186,184'); cloud(-24, 50, 84, '255,240,214', '206,186,184'); cloud(44, 47, 80, '255,240,214', '206,186,184'); }
-    else if (mode === 'sunset') { glow(X(9), Y(31), 380, '255,184,92', 1); glow(X(9), Y(31), 70, '255,246,212', 1); cloud(-14, 44, 88, '255,158,118', '148,92,128'); cloud(17, 46, 70, '255,170,120', '160,96,128'); cloud(45, 42, 90, '255,150,112', '148,92,128'); for (const [a, b] of [[-4, 39], [22, 37.5], [-30, 37]]) puff(X(a), Y(b), 120, 5, '255,140,104', 0.24, 14); }
-    else { for (let i = 0; i < 170; i++) { const s = r(); x.fillStyle = `rgba(${s > 0.7 ? '255,240,214' : '214,228,255'},${0.4 + r() * 0.6})`; x.beginPath(); x.arc(r() * SW, r() * Y(24), 0.9 + s * s * s * 2.4, 0, TAU); x.fill(); } glow(X(8.5), Y(39), 230, '140,170,225', 0.55); x.fillStyle = '#e6e3d6'; x.beginPath(); x.arc(X(8.5), Y(39), 21, 0, TAU); x.fill(); x.fillStyle = 'rgba(150,162,182,.55)'; for (const [a, b, c] of [[-7, -6, 7], [7, 2, 6], [-3, 10, 5], [9, -10, 3.5]]) { x.beginPath(); x.arc(X(8.5) + a, Y(39) + b, c, 0, TAU); x.fill(); } cloud(-16, 43, 84, '64,92,136', '18,32,60'); cloud(30, 34, 76, '58,86,128', '18,32,60'); }
+    if (grey) { // сплошная хмарь: пасмурно — светлая и мягкая, к грозе — тёмная, тяжёлая
+      const n = mode === 'night', dark = n ? '6,10,18' : STORM ? '46,54,68' : KIND === 'pour' ? '74,84,94' : KIND === 'cloudy' ? (mode === 'sunset' ? '122,104,126' : '124,140,156') : '92,102,111', pale = n ? '36,48,64' : STORM ? '150,158,168' : mode === 'sunset' ? '232,196,180' : KIND === 'cloudy' ? '246,248,248' : '216,221,223';
+      for (let i = 0; i < (heavy ? 15 : 11); i++) puff(r() * SW, Y(44 + r() * 42), 130, 34, i % 3 ? dark : pale, n ? 0.3 : heavy ? 0.24 : 0.18, 12);
+      if (KIND === 'cloudy' && !n) for (const [a, b, w] of [[-6, 53, 120], [-24, 45, 110], [15, 44, 100], [2, 38, 70], [44, 47, 96], [-50, 48, 100], [28, 54, 110]]) cloud(a, b, w, pale, dark);
+      if (KIND === 'cloudy' && n) { glow(X(8.5), Y(39), 200, '120,145,190', 0.34); cloud(6, 41, 80, '50,72,108', '14,24,44'); cloud(-20, 44, 90, '46,66,98', '14,24,44'); }
+    }
+    else if (mode === 'day') { cloud(-20, 45, 78, '255,255,255', '170,194,214'); if (veil) { cloud(-6, 49, 92, '255,255,255', '160,184,204'); cloud(24, 45, 84, '255,255,255', '160,184,204'); } cloud(13, 40, 62, '255,255,255', '176,200,218'); cloud(42, 50, 90, '255,255,255', '170,194,214'); cloud(-48, 52, 84, '255,255,255', '170,194,214'); }
+    else if (mode === 'morning') { glow(X(-3), Y(34), 360, '255,222,150', 1); glow(X(-3), Y(34), 60, '255,252,232', 1); if (veil) { cloud(-13, 43, 78, '255,240,214', '196,180,184'); cloud(26, 40, 72, '255,238,208', '196,180,184'); } cloud(14, 45, 70, '255,240,214', '206,186,184'); cloud(-24, 50, 84, '255,240,214', '206,186,184'); cloud(44, 47, 80, '255,240,214', '206,186,184'); }
+    else if (mode === 'sunset') { glow(X(9), Y(31), 380, '255,184,92', 1); glow(X(9), Y(31), 70, '255,246,212', 1); if (veil) { cloud(4, 45, 84, '255,164,120', '140,88,128'); cloud(-32, 41, 76, '255,150,112', '140,88,128'); } cloud(-14, 44, 88, '255,158,118', '148,92,128'); cloud(17, 46, 70, '255,170,120', '160,96,128'); cloud(45, 42, 90, '255,150,112', '148,92,128'); for (const [a, b] of [[-4, 39], [22, 37.5], [-30, 37]]) puff(X(a), Y(b), 120, 5, '255,140,104', 0.24, 14); }
+    else { for (let i = 0; i < 170; i++) { const s = r(); x.fillStyle = `rgba(${s > 0.7 ? '255,240,214' : '214,228,255'},${0.4 + r() * 0.6})`; x.beginPath(); x.arc(r() * SW, r() * Y(24), 0.9 + s * s * s * 2.4, 0, TAU); x.fill(); } glow(X(8.5), Y(39), 230, '140,170,225', 0.55); x.fillStyle = '#e6e3d6'; x.beginPath(); x.arc(X(8.5), Y(39), 21, 0, TAU); x.fill(); x.fillStyle = 'rgba(150,162,182,.55)'; for (const [a, b, c] of [[-7, -6, 7], [7, 2, 6], [-3, 10, 5], [9, -10, 3.5]]) { x.beginPath(); x.arc(X(8.5) + a, Y(39) + b, c, 0, TAU); x.fill(); } cloud(-16, 43, 84, '64,92,136', '18,32,60'); cloud(30, 34, 76, '58,86,128', '18,32,60'); if (veil) { cloud(-34, 36, 84, '58,86,128', '18,32,60'); cloud(18, 45, 78, '66,94,138', '18,32,60'); } }
     // вулкан Агунг: склон с бороздами, у подножия — облако
     const agung = () => { x.beginPath(); x.moveTo(X(-62), Y(14)); x.bezierCurveTo(X(-28), Y(19), X(-14), Y(32), X(-4.6), Y(36)); x.lineTo(X(-3.2), Y(35.3)); x.lineTo(X(-1.6), Y(34.8)); x.lineTo(X(1), Y(35.8)); x.bezierCurveTo(X(10), Y(31), X(26), Y(20), X(64), Y(14)); x.closePath(); };
-    x.save(); agung(); x.clip(); x.fillStyle = P[3]; x.fillRect(0, 0, SW, SH); const lit = mode === 'morning' || mode === 'day' ? -1 : 1; g = x.createLinearGradient(X(-26), 0, X(24), 0); g.addColorStop(lit < 0 ? 0 : 1, 'rgba(255,255,255,' + (mode === 'night' ? 0.05 : rain ? 0.08 : 0.20) + ')'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(lit < 0 ? 1 : 0, 'rgba(10,20,50,' + (rain ? 0.08 : 0.20) + ')'); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+    x.save(); agung(); x.clip(); x.fillStyle = P[3]; x.fillRect(0, 0, SW, SH); const lit = mode === 'morning' || mode === 'day' ? -1 : 1; g = x.createLinearGradient(X(-26), 0, X(24), 0); g.addColorStop(lit < 0 ? 0 : 1, 'rgba(255,255,255,' + (mode === 'night' ? 0.05 : grey ? 0.08 : 0.20) + ')'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(lit < 0 ? 1 : 0, 'rgba(10,20,50,' + (grey ? 0.08 : 0.20) + ')'); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
     for (let i = 0; i < 34; i++) { const a = (r() * 2 - 1), k = a * 46; x.strokeStyle = i % 2 ? 'rgba(15,25,50,.11)' : `rgba(255,255,255,${mode === 'night' ? 0.018 : 0.07})`; x.lineWidth = 2 + r() * 4; x.beginPath(); x.moveTo(X(-1.8 + a * 2.4), Y(35.2)); x.quadraticCurveTo(X(-1.8 + k * 0.28), Y(26 + r() * 2), X(-1.8 + k), Y(13)); x.stroke(); } x.restore();
-    if (mode !== 'night') for (const [a, b, w] of [[-18, 21, 150], [16, 20, 170], [44, 18, 120], [-46, 18, 120]]) puff(X(a), Y(b), w, 11, rain ? '196,204,206' : mode === 'sunset' ? '255,176,130' : mode === 'morning' ? '255,238,208' : '240,247,250', 0.20, 16); else puff(X(4), Y(20), 330, 10, '60,88,128', 0.16, 26);
+    if (mode !== 'night') for (const [a, b, w] of [[-18, 21, 150], [16, 20, 170], [44, 18, 120], [-46, 18, 120]]) puff(X(a), Y(b), w, 11, grey ? (STORM ? '128,138,148' : '196,204,206') : mode === 'sunset' ? '255,176,130' : mode === 'morning' ? '255,238,208' : '240,247,250', 0.20, 16); else puff(X(4), Y(20), 330, 10, '60,88,128', 0.16, 26);
+    if (rain) { g = x.createLinearGradient(0, Y(40), 0, Y(12)); const c = mode === 'night' ? '16,26,38' : STORM ? '112,121,132' : '176,187,191'; g.addColorStop(0, `rgba(${c},${0.15 + 0.35 * wetness})`); g.addColorStop(1, `rgba(${c},${0.30 + 0.50 * wetness})`); x.fillStyle = g; x.fillRect(0, 0, SW, Y(12)); } // вулкан тонет в дожде
     // лес на холмах, ниже — рисовые террасы с водой
     ridge(17.2, 1.5, 1, P[4]); grove(17.4, 1.5, 1, 74, 1.5, [P[4], P[4], P[5]]);
     for (let i = 0; i < 7; i++) { const y = 14.6 - i * 1.75, s = 2 + i * 0.27; ridge(y, 0.95, s, i % 2 ? P[5] : P[4]); x.lineWidth = 5 + i * 1.1; x.strokeStyle = P[8]; x.globalAlpha = mode === 'night' ? 0.35 : 0.5; x.beginPath(); for (let k = 0; k <= 56; k++) x.lineTo(k * 20, Y(y - 0.55 + 0.95 * Math.sin(k * 0.23 + s))); x.stroke(); x.globalAlpha = 0.75; x.lineWidth = 3 + i * 0.7; x.strokeStyle = P[7]; x.beginPath(); for (let k = 0; k <= 56; k++) x.lineTo(k * 20, Y(y + 0.95 * Math.sin(k * 0.23 + s))); x.stroke(); x.globalAlpha = 1; if (i % 2 === 0) grove(y + 0.2, 0.95, s, 9, 1.25 + i * 0.12, [P[5], P[5], P[4]]); }
@@ -719,8 +819,9 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
 
   // ===== раскладка =====
   let S = null, dpr = 1, scale = 1;
-  const PITCH = 17 * RAD, DIST = 96, SP = Math.sin(PITCH), CP = Math.cos(PITCH);
+  const PITCH = (STILL && STILL.pitch || 17) * RAD, DIST = 96, SP = Math.sin(PITCH), CP = Math.cos(PITCH);
   function layout() {
+    if (STILL) return { W: STILL.w, H: STILL.h, side: false, k: STILL.k, cx: STILL.cx, yb: STILL.yb, tx: 0, ty: 0, F: STILL.k * DIST, sb: 0 };
     const Wd = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, side = Wd > H && H <= 500; const cs = getComputedStyle(root), sb = parseFloat(cs.paddingBottom) || 0;
     let k, cx, yb, tx, ty; if (side) { k = H * 0.86 / 37.5; cx = Wd * 0.33; yb = H * 0.90; tx = Wd * 0.71; ty = H * 0.30; } else { k = Math.min(Wd / 36, H * 0.575 / 36); cx = Wd / 2; yb = H * 0.665 - sb * 0.3; tx = Wd / 2; ty = yb + 4.3 * k; }
     return { W: Wd, H, side, k, cx, yb, tx, ty, F: k * DIST, sb };
@@ -731,17 +832,17 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
     const w = [0, -SP, -CP, DIST], y = [0, CP, -SP, 0]; for (let i = 0; i < 4; i++) { M4[i * 4] = (i === 0 ? a : 0) + ox * w[i]; M4[i * 4 + 1] = b * y[i] + oy * w[i]; M4[i * 4 + 2] = A * w[i] + (i === 3 ? B : 0); M4[i * 4 + 3] = w[i]; } }
   function lightCam() { const L = LK.L; let r = [L[2], 0, -L[0]]; const q = Math.hypot(...r); r = r.map((v) => v / q); const u = [L[1] * r[2] - L[2] * r[1], L[2] * r[0] - L[0] * r[2], L[0] * r[1] - L[1] * r[0]], c = [0, 15, 0], e = 23, dp = 40; const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; for (let i = 0; i < 3; i++) { LM[i * 4] = r[i] / e; LM[i * 4 + 1] = u[i] / e; LM[i * 4 + 2] = -L[i] / dp; LM[i * 4 + 3] = 0; } LM[12] = -dot(c, r) / e; LM[13] = -dot(c, u) / e; LM[14] = dot(c, L) / dp; LM[15] = 1; }
 
-  let G = null, prog = 0, readyFn = () => true; const EYE = [0, DIST * SP, DIST * CP];
-  function use(k, z, fade) { const P = PR[k], u = P.u; gl.useProgram(P.p); if (u.VP) gl.uniformMatrix4fv(u.VP, false, M4); if (u.LVP) gl.uniformMatrix4fv(u.LVP, false, LM); if (u.zm) gl.uniform4f(u.zm, z, fade, 0, 0); if (u.res) gl.uniform2f(u.res, cv.width, cv.height); return u; }
+  let G = null, prog = 0, FL = 0, readyFn = () => true; const EYE = [0, DIST * SP, DIST * CP];
+  function use(k, z, fade) { const P = PR[k], u = P.u; gl.useProgram(P.p); if (u.VP) gl.uniformMatrix4fv(u.VP, false, M4); if (u.LVP) gl.uniformMatrix4fv(u.LVP, false, LM); if (u.zm) gl.uniform4f(u.zm, z, fade, 0, 0); if (STORM && u.fl) gl.uniform1f(u.fl, FL); if (u.res) gl.uniform2f(u.res, cv.width, cv.height); return u; }
   function statics(k) { const P = PR[k], u = P.u; gl.useProgram(P.p); if (u.eye) gl.uniform3fv(u.eye, EYE); for (const n of ['L', 'K', 'W', 'F', 'R']) if (u[n]) gl.uniform3fv(u[n], LK[n]); if (u.mo) gl.uniform4f(u.mo, LK.pat, LK.soft, 0, 0); if (u.ex) gl.uniform1f(u.ex, LK.ex); if (u.sm) gl.uniform1i(u.sm, 1); if (u.room) gl.uniform1i(u.room, 0); if (u.sky) gl.uniform1i(u.sky, 2); if (u.ax) gl.uniform3f(u.ax, SP, CP, 0); if (u.outK) gl.uniform1f(u.outK, LK.out); if (u.gc) gl.uniform3f(u.gc, ...LK.beam.slice(0, 3)); }
   const camU = (u, q) => { if (u.cam) gl.uniform4f(u.cam, S.cx * q, S.yb * q, S.F * q, 0); };
   const tex = (w, h, f) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); if (f) f(); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
 
-  const sharp = () => { dpr = Math.min(window.devicePixelRatio || 1, 2.5, Math.sqrt(4.2e6 / (S.W * S.H))); }; // чёткость: на телефоне 2,5 точки на пиксель от 3 на глаз не отличить
+  const sharp = () => { dpr = STILL ? STILL.dpr : Math.min(window.devicePixelRatio || 1, 2.5, Math.sqrt(4.2e6 / (S.W * S.H))); }; // чёткость: на телефоне 2,5 точки на пиксель от 3 на глаз не отличить
   function size() { cv.width = Math.round(S.W * dpr * scale); cv.height = Math.round(S.H * dpr * scale); }
   function bake() { // комната — один раз, в картинку
     if (G.room) { gl.deleteTexture(G.room); gl.deleteFramebuffer(G.rf); } const w = Math.round(S.W * dpr), h = Math.round(S.H * dpr); gl.activeTexture(gl.TEXTURE0); G.room = tex(w, h, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)); G.rf = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, G.rf); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.room, 0); gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); const u = use('room', 1, 1); gl.uniform2f(u.res, w, h); camU(u, dpr); gl.uniform4fv(u.bm, LK.beam); gl.uniform1f(u.wet, rain ? 1 : 0); gl.bindVertexArray(G.quad); gl.enable(gl.SCISSOR_TEST); for (let i = 0; i < 10; i++) { gl.scissor(0, Math.floor(h * i / 10), w, Math.ceil(h / 10) + 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.flush(); } gl.disable(gl.SCISSOR_TEST); const px = new Uint8Array(w * 4), c = [0, 0, 0]; gl.readPixels(0, h - 2, w, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0; i < w * 4; i++) if (i % 4 < 3) c[i % 4] += px[i] / w; info.top = 'rgb(' + c.map(Math.round) + ')'; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, G.room);
+    gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); const u = use('room', 1, 1); gl.uniform2f(u.res, w, h); camU(u, dpr); gl.uniform4fv(u.bm, LK.beam); gl.uniform1f(u.wet, rain ? (heavy ? 1.7 : 1) : 0); gl.bindVertexArray(G.quad); gl.enable(gl.SCISSOR_TEST); for (let i = 0; i < 10; i++) { gl.scissor(0, Math.floor(h * i / 10), w, Math.ceil(h / 10) + 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.flush(); } gl.disable(gl.SCISSOR_TEST); const px = new Uint8Array(w * 4), c = [0, 0, 0]; gl.readPixels(0, h - 2, w, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0; i < w * 4; i++) if (i % 4 < 3) c[i % 4] += px[i] / w; info.top = 'rgb(' + c.map(Math.round) + ')'; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, G.room);
   }
 
   // ===== один кадр =====
@@ -756,13 +857,16 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
     if (e < 0.75) { at(l, 1 - DROP.m, 0.2, tmp2); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.4, v = 5.5 + (i % 3) * 2.6, y = tmp2[1] + (9 + (i % 4) * 3) * e - 31 * e * e; put(tmp2[0] + Math.cos(a) * v * e, y, tmp2[2] + Math.sin(a) * v * e * 0.7, (0.13 + (i % 3) * 0.045) * (1 - ss(0.5, 0.75, e)), 0, 1); } }
     return n;
   }
-  function motes(t) { const D = G.motes.d; let n = 0; if (rain) return 0; for (const m of G.mt) { const u = (t / m.p + m.o) % 1, k = n++ * 8; D[k] = m.x + m.dx * u + Math.sin(u * 7 + m.o * 9) * 1.2; D[k + 1] = m.y + m.dy * u; D[k + 2] = m.z + m.dz * u; D[k + 3] = m.s; D[k + 4] = 2; D[k + 5] = Math.sin(u * Math.PI) * m.k; D[k + 6] = 0; D[k + 7] = 1; } return n; }
-  function wet(t) { const D = G.wet.d; let n = 0; for (const s of G.strk) { const u = (t / s.p + s.o) % 1, k = n++ * 8; D[k] = s.x + u * 3; D[k + 1] = 80 - u * 84; D[k + 2] = 0.055 * s.k; D[k + 3] = 3.4 * s.k; D[k + 4] = 1; D[k + 5] = 0.20 * s.k; D[k + 6] = D[k + 7] = 0; }
+  function motes(t) { const D = G.motes.d; let n = 0; if (grey) return 0; for (const m of G.mt) { const u = (t / m.p + m.o) % 1, k = n++ * 8; D[k] = m.x + m.dx * u + Math.sin(u * 7 + m.o * 9) * 1.2; D[k + 1] = m.y + m.dy * u; D[k + 2] = m.z + m.dz * u; D[k + 3] = m.s; D[k + 4] = 2; D[k + 5] = Math.sin(u * Math.PI) * m.k; D[k + 6] = 0; D[k + 7] = 1; } return n; }
+  function wet(t) { const D = G.wet.d; let n = 0; for (const s of G.strk) { const u = (t / s.p + s.o) % 1, k = n++ * 8; D[k] = s.x + u * (heavy ? 8 : 3); D[k + 1] = 80 - u * 84; D[k + 2] = 0.055 * s.k; D[k + 3] = 3.4 * s.k; D[k + 4] = 1; D[k + 5] = (0.13 + 0.11 * wetness + (heavy ? 0.06 : 0)) * s.k; D[k + 6] = D[k + 7] = 0; }
     for (const d of G.run) { const q = (t + d.o) / d.p, i = Math.floor(q), u = q - i, y0 = d.y; const v = u + 0.05 * Math.sin(u * 21 + d.o) + 0.03 * Math.sin(u * 47); const y = y0 - v * d.l; for (let j = 0; j < 7; j++) { const yy = y + j * j * 0.16 * Math.min(1, u * 6) + j * 0.35; if (yy > y0 + 0.4) break; const k = n++ * 8; D[k] = d.x + Math.sin(yy * 0.55 + d.o) * 0.35; D[k + 1] = yy; D[k + 2] = d.s * (j ? 0.55 - j * 0.05 : 1); D[k + 3] = d.s * (j ? 0.62 - j * 0.05 : 1.35); D[k + 4] = 0; D[k + 5] = (j ? 0.75 - j * 0.09 : 1) * ss(0, 0.05, u) * (1 - ss(0.94, 1, u)); } }
     for (const d of G.bead) { const k = n++ * 8; D[k] = d.x; D[k + 1] = d.y; D[k + 2] = d.s; D[k + 3] = d.s * d.e; D[k + 4] = 0; D[k + 5] = d.k; } return n; }
 
+  // зарницы: мягкие, редкие (не чаще раза в 3 секунды), без резких вспышек
+  const pulse = (e) => e < 0 ? 0 : ss(0, 0.16, e) * Math.exp(-Math.max(e - 0.12, 0) * 3.4) + 0.6 * ss(0, 0.14, e - 0.34) * Math.exp(-Math.max(e - 0.46, 0) * 3.8);
+  const flash = (t) => { if (!STORM || REDUCED || STILL) return 0; let f = 0; for (const [t0, a] of [[1.25, 0.55], [4.7, 1], [8.3, 0.75]]) f += a * pulse(t - t0); if (t > 11) { const q = (t - 11) % 6.5; f += 0.8 * pulse(q); } return f; };
   function frame(ms) {
-    const t = Math.min(ms / 1000, 60), tl = Math.min(t, 40), z = 1 + 0.055 * Math.pow(1 - clamp(t / 7.5, 0, 1), 2.2), fade = REDUCED ? 1 : ss(0, 0.9, t), sk = shake(t);
+    const t = Math.min(ms / 1000, 60), tl = Math.min(t, 40), z = 1 + 0.055 * Math.pow(1 - clamp(t / 7.5, 0, 1), 2.2), fade = REDUCED ? 1 : ss(0, 0.9, t), sk = shake(t); if (STORM) FL = flash(t);
     LEAF.forEach((l, i) => { pose(l, tl, sk); const k = i * 4, d = l.d, up = ss(-0.62, -0.05, d) + (i ? 0 : 0.25 * ss(0.9, 1.02, t) * (1 - ss(1.75, 1.8, t))); BP[k] = l.x; BP[k + 1] = l.z; BP[k + 2] = 1.5 * up * mix(1, 0.40, ss(0.3, 2.4, d)); BP[k + 3] = 2.6 + 1.6 * ss(0, 1, d); BC[k] = 0; BC[k + 1] = ss(-0.3, 0.2, d); BC[k + 3] = ss(-0.75, -0.1, d) * (1 - ss(0.2, 1.3, d)); BC[k + 2] = ss(2, 5, t); });
     { const v = clamp((t - DROP.slide) / (DROP.end - DROP.slide), 0, 1), l = LEAF[WET]; wetK = ss(DROP.hit, DROP.slide, t) * (1 - 0.65 * ss(8.6, 10, t)); wetD = (1 - mix(1 - DROP.m, 0.10, v * v * (1.55 - 0.55 * v))) * l.L + 0.5; }
     camera(z); const nb = bits(t);
@@ -775,6 +879,7 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
     use('dish', z, fade); drawMesh(G.dish); u = use('basket', z, fade); gl.uniform1f(u.sk, sk); drawMesh(G.basket); u = use('rim', z, fade); gl.uniform1f(u.sk, sk); drawMesh(G.rim);
     u = use('soil', z, fade); gl.uniform1f(u.sk, sk); gl.uniform4fv(u.bp, BP); gl.uniform4fv(u.bc, BC); drawMesh(G.soil); leaves('leaf', M4, z, fade);
     use('dot', z, fade); drawCloud(G.bits, nb); gl.enable(gl.BLEND); drawCloud(G.drops, water(t)); gl.depthMask(false); drawCloud(G.dust, dust(t)); drawCloud(G.motes, motes(t));
+    if (STILL) { gl.bindVertexArray(null); return; }
     // стебель
     gl.disable(gl.DEPTH_TEST); u = use('vine', z, fade); const q = dpr * scale, B = S.bar; prog = barAt(t); gl.uniform4f(u.box, B[0] * q, B[1] * q, B[2] * q, B[3] * q); gl.uniform3f(u.vn, prog, B[4] * q, REDUCED ? 1 : ss(0.5, 1.2, t)); gl.bindVertexArray(G.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.bindVertexArray(null);
   }
@@ -795,23 +900,23 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
 
   // ===== подготовка: порциями, чтобы не держать экран =====
   function setup() {
-    S = layout(); sharp(); cv = document.createElement('canvas'); cv.className = 'sp-cv'; root.prepend(cv); size();
-    gl = cv.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('нет WebGL 2');
-    cv.addEventListener('webglcontextlost', () => { if (!gone) lost = failed = true; }); gl.clearColor(0, 0, 0, 1); lightCam(); captions(); PAR = gl.getExtension('KHR_parallel_shader_compile'); compile(); G = {};
+    S = layout(); sharp(); cv = document.createElement('canvas'); if (!STILL) { cv.className = 'sp-cv'; root.prepend(cv); } size();
+    gl = cv.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!STILL }); if (!gl) throw new Error('нет WebGL 2');
+    cv.addEventListener('webglcontextlost', () => { if (!gone) lost = failed = true; }); gl.clearColor(0, 0, 0, 1); lightCam(); if (!STILL) captions(); PAR = gl.getExtension('KHR_parallel_shader_compile'); compile(); G = {};
   }
   const sky = document.createElement('canvas');
   const jobs = [
     () => { sky.width = SW; sky.height = SH; paintSky(sky.getContext('2d')); },
     () => paintSky(sky.getContext('2d'), true),
-    () => { gl.activeTexture(gl.TEXTURE2); G.sky = tex(SW, SH, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sky)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); sky.width = sky.height = 0; },
+    () => { gl.activeTexture(gl.TEXTURE2); G.sky = tex(SW, SH, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sky)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); sky.width = sky.height = 0; },
     () => { G.quad = gl.createVertexArray(); gl.bindVertexArray(G.quad); buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); attr(0, 2, 8, 0); gl.bindVertexArray(null); const wall = []; for (let i = 0; i <= 12; i++) { const v = i / 12; wall.push([6.5 + 2.0 * Math.pow(v, 0.8) + 0.25 * Math.sin(v * 3.1), 0.55 + v * 11]); } G.basket = lathe(wall, 72); const rm = []; for (let i = 0; i <= 14; i++) { const q = i / 14 * TAU + 1; rm.push([8.55 + 0.42 * Math.cos(q), 11.45 + 0.72 * Math.sin(q)]); } G.rim = lathe(rm, 96); G.dish = lathe([[0.01, 0.42], [6.4, 0.42], [8.4, 0.5], [10.2, 0.95], [10.75, 1.22], [10.95, 1.25], [10.9, 1.08], [9.6, 0.3], [7.6, 0.02], [0.01, 0.02]].reverse(), 80); },
     () => { const pr = []; for (let i = 0; i <= 34; i++) pr.push([8.15 * Math.pow(i / 34, 0.8) + 0.001, 0]); G.soil = lathe(pr.reverse(), 90); G.leaf = leafMesh(17); G.bits = cloud(BITS.length + 1); { const r = rng(57); G.puff = []; LEAF.forEach((l, i) => { for (let k = 0; k < (i ? 2 : 6); k++) { const a = r() * TAU, v = (i ? 1.6 : 3.2) * (0.5 + r()); G.puff.push({ t: l.t + 0.14 + r() * 0.1, p: 1.1 + r() * 0.7, x: l.x, z: l.z, dx: Math.cos(a) * v, dz: Math.sin(a) * v, dy: (i ? 1.6 : 3.4) * (0.4 + r()), s: (i ? 1.3 : 2.0) * (0.8 + r() * 0.5), k: i ? 0.22 : 0.34, o: r() * 6 }); } }); G.dust = cloud(G.puff.length + 1); } G.drops = cloud(24); },
     () => { const r = rng(33); G.mt = [...Array(mode === 'night' ? 12 : 34)].map(() => ({ x: (r() - 0.5) * 40, y: 6 + r() * 36, z: -18 + r() * 30, dx: 2 + r() * 5, dy: -1 - r() * 4, dz: (r() - 0.4) * 5, s: 0.10 + r() * 0.16, p: 6 + r() * 6, o: r(), k: (mode === 'night' ? 0.16 : 0.42) * (0.4 + r() * 0.6) })); G.motes = cloud(40);
-      if (rain) { const xs = Math.max(34, S.W / S.k * 0.72); G.strk = [...Array(90)].map(() => ({ x: (r() - 0.5) * 2 * xs, p: 0.42 + r() * 0.25, o: r(), k: 0.6 + r() * 0.9 })); G.run = [...Array(18)].map(() => ({ x: (r() - 0.5) * 2 * xs, y: 40 + r() * 36, l: 30 + r() * 34, p: 5 + r() * 6, o: r() * 11, s: 0.34 + r() * 0.24 })); G.bead = [...Array(230)].map(() => { const s = 0.12 + Math.pow(r(), 2.4) * 0.55; return { x: (r() - 0.5) * 2 * xs, y: 5 + r() * 70, s, e: 0.95 + r() * 0.4, k: 0.55 + r() * 0.4 }; }); G.wet = cloud(90 + 18 * 7 + 230 + 4); } },
+      if (rain) { const xs = Math.max(34, S.W / S.k * 0.72); const ns = Math.round(22 + (heavy ? 230 : 150) * wetness * wetness), nr = Math.round(5 + 20 * wetness), nb = Math.round(120 + 170 * wetness); G.strk = [...Array(ns)].map(() => ({ x: (r() - 0.5) * 2 * xs, p: (0.42 + r() * 0.25) * (heavy ? 0.82 : 1), o: r(), k: 0.6 + r() * 0.9 })); G.run = [...Array(nr)].map(() => ({ x: (r() - 0.5) * 2 * xs, y: 40 + r() * 36, l: 30 + r() * 34, p: 5 + r() * 6, o: r() * 11, s: 0.34 + r() * 0.24 })); G.bead = [...Array(nb)].map(() => { const s = 0.12 + Math.pow(r(), 2.4) * 0.55; return { x: (r() - 0.5) * 2 * xs, y: 5 + r() * 70, s, e: 0.95 + r() * 0.4, k: 0.55 + r() * 0.4 }; }); G.wet = cloud(ns + nr * 7 + nb + 4); } },
     () => { gl.activeTexture(gl.TEXTURE1); G.shadow = tex(1024, 1024, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1024, 1024, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); G.sf = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, G.sf); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, G.shadow, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); },
     ...Object.keys(src).map((k) => () => { if (PAR && performance.now() - T0 < 4000 && !gl.getProgramParameter(PR[k].p, PAR.COMPLETION_STATUS_KHR)) return true; link(k); statics(k); }),
     () => bake(),
-    () => { for (const t of [3.4, 7.2]) { frame(t * 1000); } gl.finish(); frame(REDUCED ? END * 1000 : 0); }, // разогрев: видеочип заранее собрал всё, что понадобится
+    () => { if (STILL) { frame(11200); return; } for (const t of [3.4, 7.2]) { frame(t * 1000); } gl.finish(); frame(REDUCED ? END * 1000 : 0); }, // разогрев: видеочип заранее собрал всё, что понадобится
   ];
 
   // часы сцены: заминка телефона не «проглатывает» движение, сцена продолжает с того же места
@@ -825,15 +930,20 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
   };
   const go = () => { if (gone || born) return; born = performance.now(); Object.assign(info, { ms: Math.round(born - T0), full: true }); root.classList.add('go'); if (REDUCED) { frame(END * 1000); return; } clockMs = 0; live.forEach((a) => a.play()); raf = requestAnimationFrame(loop); };
   let n = 0; const ch = new MessageChannel();
-  const next = () => { if (gone || failed) return; try { const a = performance.now(); while (n < jobs.length && performance.now() - a < 7) { if (jobs[n]() === true) { setTimeout(next, 8); return; } n++; } if (n < jobs.length) { ch.port2.postMessage(0); return; } ch.port1.close(); let k = 3; const calm = () => { if (gone) return; if (k-- > 0 || (!readyFn() && performance.now() - T0 < 1500)) { requestAnimationFrame(calm); return; } go(); }; calm(); } catch (e) { failed = true; info.err = String(e && e.message || e); } };
+  const next = () => { if (gone) return; if (failed) { if (STILL) { stop(); o.done(null); } return; } try { const a = performance.now(); while (n < jobs.length && performance.now() - a < 7) { if (jobs[n]() === true) { setTimeout(next, 8); return; } n++; } if (n < jobs.length) { ch.port2.postMessage(0); return; } ch.port1.close(); if (STILL) { cv.toBlob((b) => { stop(); o.done(b); }, 'image/jpeg', 0.92); return; } let k = 3; const calm = () => { if (gone) return; if (k-- > 0 || (!readyFn() && performance.now() - T0 < 1500)) { requestAnimationFrame(calm); return; } go(); }; calm(); } catch (e) { failed = true; info.err = String(e && e.message || e); if (STILL) { stop(); o.done(null); } } };
   let rz = 0; const onSize = () => { clearTimeout(rz); rz = setTimeout(() => { if (gone || failed || !G || !G.room) return; const s = layout(); if (Math.abs(s.W - S.W) < 1 && Math.abs(s.H - S.H) < 4) return; try { S = s; sharp(); size(); captions(); bake(); live.forEach((a) => { a.currentTime = clockMs; if (!held) a.play(); }); if (REDUCED || held) frame(REDUCED ? END * 1000 : clockMs); } catch (e) { failed = true; } }, 180); };
   function stop() { gone = true; cancelAnimationFrame(raf); clearTimeout(rz); removeEventListener('resize', onSize); live.forEach((a) => a.cancel()); if (gl) { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } if (cv) cv.width = cv.height = 1; } // телефону — сразу отдать память
-  try { setup(); addEventListener('resize', onSize); ch.port1.onmessage = next; requestAnimationFrame(() => setTimeout(next, 0)); } catch (e) { failed = true; info.err = String(e && e.message || e); }
+  try { setup(); if (!STILL) addEventListener('resize', onSize); ch.port1.onmessage = next; if (STILL) setTimeout(next, 0); else requestAnimationFrame(() => setTimeout(next, 0)); } catch (e) { failed = true; info.err = String(e && e.message || e); if (STILL) setTimeout(() => { stop(); o.done(null); }, 0); }
   return {
-    info, stop, LEAF, get S() { return S; }, get bar() { return prog; }, get born() { return born; }, get failed() { return failed; }, get lost() { return lost; }, get ms() { return !born ? 0 : REDUCED ? performance.now() - born : clockMs; }, set ready(f) { readyFn = f; },
+    info, stop, LEAF, get S() { return S; }, get bar() { return prog; }, get flash() { return FL; }, get born() { return born; }, get failed() { return failed; }, get lost() { return lost; }, get ms() { return !born ? 0 : REDUCED ? performance.now() - born : clockMs; }, set ready(f) { readyFn = f; },
     project(p) { const c = [0, 1, 3].map((i) => M4[i] * p[0] + M4[i + 4] * p[1] + M4[i + 8] * p[2] + M4[i + 12]); return [(c[0] / c[2] + 1) / 2 * S.W, (1 - c[1] / c[2]) / 2 * S.H]; }, // точка сцены → точка экрана (для проверок)
     seek(ms) { held = true; clockMs = ms; live.forEach((a) => { a.pause(); a.currentTime = ms; }); frame(ms); }, // показать сцену в этот миг (для проверок)
   };
+};
+window.SplashScene = (() => {
+  const root = document.getElementById('splash');
+  if (!root || window.__noSplash || /[?&](v=|splash=0)/.test(location.search)) return null;
+  const n = KrakenSky.now(); return KrakenScene({ root, light: n.light, kind: n.kind });
 })();
 
 // Заставка: только время и касание, сама сцена — выше. 10 секунд и пока приложение не загрузилось
@@ -939,6 +1049,7 @@ window.Splash = (() => {
   const ruDay = (s) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, day: 'numeric', month: 'long' }).format(dt(s));
   const ruShort = (s) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, day: 'numeric', month: 'short' }).format(dt(s)).replace('.', '');
   const ruWd = (s) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, weekday: 'short' }).format(dt(s));
+  const dayPlus = (s, k) => baliDate(new Date(+dt(s) + k * 86400000));
   const daysBetween = (a, b) => Math.round((dt(b) - dt(a)) / 86400000);
   const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
   const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
@@ -1269,13 +1380,19 @@ window.Splash = (() => {
     back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
     share: '<svg viewBox="0 0 24 24"><path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M6 11H5a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 5 21h14a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 19 11h-1"/></svg>'
   };
+  const TILE = (bg, body) => `<svg viewBox="0 0 44 44"><rect width="44" height="44" rx="13" fill="${bg}"/>${body}</svg>`;
   const CARE_ICON = {
-    sun: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="5" fill="#ffcc00"/><g stroke="#ffb300" stroke-width="2.2" stroke-linecap="round"><path d="M13 2.5v3M13 20.5v3M2.5 13h3M20.5 13h3M5.6 5.6l2.1 2.1M18.3 18.3l2.1 2.1M5.6 20.4l2.1-2.1M18.3 7.7l2.1-2.1"/></g></svg>',
-    drop: '<svg viewBox="0 0 26 26"><path d="M13 3c4 5 7 8.5 7 12a7 7 0 0 1-14 0c0-3.5 3-7 7-12z" fill="#33a1ff"/></svg>',
-    soil: '<svg viewBox="0 0 26 26"><path d="M3 16h20v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#8d6e4a"/><circle cx="8" cy="19" r="1.3" fill="#c9b08d"/><circle cx="14" cy="20" r="1.1" fill="#c9b08d"/><circle cx="18.5" cy="18.5" r="1.3" fill="#c9b08d"/><path d="M13 16V8M13 11c-2-3-5-3-6-2 1 2 3 3 6 2zM13 9c2-3 5-3 6-2-1 2-3 3-6 2z" fill="#3c9a55" stroke="#3c9a55" stroke-width="1.5" stroke-linejoin="round"/></svg>',
-    pot: '<svg viewBox="0 0 26 26"><path d="M4 8h18l-2.4 14H6.4z" fill="#d9784a"/><rect x="3" y="6" width="20" height="4" rx="1.5" fill="#c4643a"/><circle cx="13" cy="20" r="1.3" fill="#7a3a1f"/></svg>',
-    leaf: '<svg viewBox="0 0 26 26"><path d="M5 21C5 11 11 5 22 4c0 11-6 17-17 17z" fill="#46a35e"/><path d="M5 21L15 11" stroke="#e8f6ea" stroke-width="1.6" stroke-linecap="round"/></svg>',
-    no: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9" fill="none" stroke="#ff453a" stroke-width="2.6"/><path d="M6.8 19.2L19.2 6.8" stroke="#ff453a" stroke-width="2.6"/></svg>'
+    sun: TILE('#fbe3ae', '<g stroke="#e59a1f" stroke-width="2.6" stroke-linecap="round"><path d="M22 7.5v3.6M22 32.9v3.6M7.5 22h3.6M32.9 22h3.6M11.8 11.8l2.5 2.5M29.7 29.7l2.5 2.5M11.8 32.2l2.5-2.5M29.7 14.3l2.5-2.5"/></g><circle cx="22" cy="22" r="7.8" fill="#f2ac2f"/><path d="M17.2 20.5a5.3 5.3 0 0 1 4-3.7" fill="none" stroke="#fff3d1" stroke-width="2" stroke-linecap="round"/>'),
+    drop: TILE('#d7e9ee', '<path d="M22 7.5c5.6 6.8 9.7 11.8 9.7 17.1a9.7 9.7 0 0 1-19.4 0c0-5.3 4.1-10.3 9.7-17.1z" fill="#4a93b5"/><path d="M16.8 25.3a5.3 5.3 0 0 0 3.9 4.8" fill="none" stroke="#e6f5fa" stroke-width="2.2" stroke-linecap="round"/>'),
+    soil: TILE('#ecdcc3', '<path d="M7 27c4-3.4 8-3.2 11.5-1.7C23 27.2 29 23.2 37 27v5.6a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z" fill="#5b3a22"/><circle cx="13.5" cy="31.5" r="1.9" fill="#cdbb9d"/><circle cx="22.3" cy="33" r="1.5" fill="#cdbb9d"/><circle cx="30.3" cy="30.8" r="2.1" fill="#cdbb9d"/><path d="M22 27V14.5" stroke="#4e8a3a" stroke-width="2.4" stroke-linecap="round"/><path d="M22 18.5c-1.3-4.6-4.8-6.3-9-6 .8 4.4 4.3 6.7 9 6zM22 16c1.1-4 4.2-5.7 8.3-5.5-.6 4.2-3.8 6.3-8.3 5.5z" fill="#6aa84f"/>'),
+    pot: TILE('#f1dfc2', '<path d="M10 17h24l-2.7 17a3 3 0 0 1-3 2.5H15.7a3 3 0 0 1-3-2.5z" fill="#c4924f"/><path d="M11.3 22.3h21.4M12.2 27.6h19.6M13 32.7h18" stroke="#8f632d" stroke-width="1.8"/><path d="M17 18l1 18M22 18v18M27 18l-1 18" stroke="#e5bd7f" stroke-width="2.2"/><rect x="8" y="12.8" width="28" height="6" rx="3" fill="#a87437"/><path d="M13 13l-2 5.6M19 13l-2 5.6M25 13l-2 5.6M31 13l-2 5.6" stroke="#d9ab69" stroke-width="1.7"/>'),
+    leaf: TILE('#dfecce', '<path d="M10.5 35C9 21 18 10.5 34.5 8.5 34 24.5 25.5 35 10.5 35z" fill="#4f8f3e"/><path d="M10.5 35C14 27.5 19 21 26.5 16" fill="none" stroke="#d6ecbd" stroke-width="2.2" stroke-linecap="round"/><path d="M12.6 21.5l-2.9-1.2M16.7 15.7l-2-2.3M23 11.3l-.9-2.9" stroke="#4f8f3e" stroke-width="2" stroke-linecap="round"/><g fill="#d6ecbd"><circle cx="19" cy="18.5" r="1"/><circle cx="26" cy="23" r="1"/><circle cx="21" cy="29" r="1"/><circle cx="29.5" cy="13.5" r="1"/></g>'),
+    no: TILE('#f8dcd0', '<circle cx="22" cy="22" r="11.5" fill="none" stroke="#c4472f" stroke-width="3.4"/><path d="M14 30L30 14" stroke="#c4472f" stroke-width="3.4" stroke-linecap="round"/>')
+  };
+  const MOOD = {
+    ok: '<svg viewBox="0 0 24 24"><path d="M5 19.5C4 11.5 9 5 19.5 4 20 14 14.5 20 5 19.5zM5 19.5c2-4.5 5-8 9-10.5"/></svg>',
+    watch: '<svg viewBox="0 0 24 24"><path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    problem: '<svg viewBox="0 0 24 24"><path d="M12 4v10M12 19.5v.01"/></svg>'
   };
   const STATUS_TXT = { ok: 'Всё хорошо', watch: 'Наблюдаем', problem: 'Нужна помощь' };
 
@@ -1348,7 +1465,7 @@ window.Splash = (() => {
   }
   function statusCard(date, day, extra) {
     const st = day.status || 'ok';
-    return `<div class="card"><div class="status"><span class="dot ${esc(st)}"></span><b>${esc(day.statusText || STATUS_TXT[st] || '')}</b></div>
+    return `<div class="card"><div class="status"><span class="mood ${esc(st)}">${MOOD[st] || MOOD.ok}</span><b>${esc(day.statusText || STATUS_TXT[st] || '')}</b></div>
       <p>${escBr(day.summary || '')}</p>${extra || ''}</div>`;
   }
 
@@ -1378,11 +1495,27 @@ window.Splash = (() => {
   function renderNet() { if (Splash.moving) { render(); return; } const el = $('#net'); if (el) el.outerHTML = netLine(); }
   function setSpin(on) { const b = $('[data-act="refresh"]'); if (b) b.classList.toggle('spin', on); }
 
+  // окно с Кракеном: заголовок и погода поверх картины, под ней — цифры для ухода
+  function skyBlock(today, n) {
+    const a = wxNow(), w = a && KrakenSky.read();
+    let now = '', row = '';
+    if (a) {
+      now = `<b>${deg(a.t)}</b><span>${wxText(a.code)}</span>`;
+      const tm = (w.days || []).find((d) => d.date === dayPlus(today, 1)), mm = wxRain(w);
+      row = `<div class="wxrow"><div><small>Влажность</small><b>${Math.round(a.hum)} %</b></div><div><small>Дождь за 24 ч</small><b>${mmText(mm)}</b></div><div><small>Завтра${tm ? ' до ' + deg(tm.tmax) : ''}</small><b>${tm ? wxText(tm.code, true) : '—'}</b></div></div>
+        <div class="wxsrc"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Погода: Open-Meteo.com</a></div>`;
+    } else if (!store.get('place', null) && GEO && store.get('geo', '') !== 'denied') row = `<button type="button" class="wxon" data-act="wx-on">${WX_ICON}<span>Настоящая погода за окном</span><b>Включить</b></button>`;
+    return `<section class="sky"><div class="pic"><div class="win" data-win="today"></div>
+      <div class="st"><h1>Сегодня</h1><div class="sub"><span>${cap(ruLong(today))}</span>${n ? `<span>День ${n} с Кракеном</span>` : ''}</div></div>
+      <button type="button" class="iconbtn${S.loading ? ' spin' : ''}" data-act="refresh" aria-label="Обновить">${ICON.refresh}</button>
+      ${now ? `<div class="sn">${now}</div>` : ''}</div>${row}</section>`;
+  }
+
   function viewToday() {
     const today = baliDate();
     const D = latestDay(); const day = D ? S.days[D] : null;
     const n = dayNo(today);
-    let h = header('Сегодня', cap(ruLong(today)) + (n ? ` · день ${n} с Кракеном` : ''), true) + netLine();
+    let h = skyBlock(today, n) + netLine();
 
     if (S.err) h += `<div class="banner bad" style="margin-bottom:16px">${esc(S.err)}</div>`;
     if (!S.loaded) return h + '<div class="card"><p class="muted">Загружаю…</p></div>';
@@ -1484,7 +1617,7 @@ window.Splash = (() => {
     const picks = (g.picks || []).filter((p) => has(p.path));
     if (picks.length) {
       const gp = group('picks', picks.map((p) => ({ path: p.path, cap: (p.date ? ruDay(p.date) + ' · ' : '') + (p.why || '') })));
-      h += `<div class="sec">Лучшие кадры — выбирает Claude</div><div class="card"><div class="mosaic">${picks.map((p, i) => tile(p.path, { group: gp, i })).join('')}</div>
+      h += `<div class="sec">Лучшие кадры <small>· выбирает Claude</small></div><div class="card"><div class="mosaic">${picks.map((p, i) => tile(p.path, { group: gp, i })).join('')}</div>
         <div style="height:14px"></div><button type="button" class="btn soft wide" data-act="collage">${ICON.share}Поделиться коллажем</button></div>`;
     }
     const strip = dates.slice().reverse().map((d) => ({ d, p: bestOf(d) })).filter((x) => x.p);
@@ -1498,8 +1631,7 @@ window.Splash = (() => {
     const today = baliDate();
     const n = dayNo(today);
     let h = header('Кракен', '', true) + netLine();
-    const art = $('#aloe').innerHTML.replace(/<!--\/?ALOE-->/g, '');
-    h += `<div class="card"><div class="hero">${art}<div><h2>${esc(P.name || 'Кракен')}</h2><p>${esc(P.species || 'Алоэ вера')}${P.latin ? ` · <i>${esc(P.latin)}</i>` : ''}</p>${n ? `<p>С нами ${n} ${plural(n, 'день', 'дня', 'дней')}</p>` : ''}</div></div>
+    h += `<div class="card"><div class="hero"><div class="win sq" data-win="sq"></div><div><h2>${esc(P.name || 'Кракен')}</h2><p>${esc(P.species || 'Алоэ вера')}${P.latin ? ` · <i>${esc(P.latin)}</i>` : ''}</p>${n ? `<p>С нами ${n} ${plural(n, 'день', 'дня', 'дней')}</p>` : ''}</div></div>
       ${P.speciesNote ? `<p class="hint">${esc(P.speciesNote)}</p>` : ''}</div>`;
     const ago = (d) => { if (!d) return '—'; const k = daysBetween(d, today); return k === 0 ? 'сегодня' : k + ' ' + plural(k, 'день', 'дня', 'дней') + ' назад'; };
     h += `<div class="facts">
@@ -1516,9 +1648,10 @@ window.Splash = (() => {
     const tk = token ? token.slice(0, 11) + '…' + token.slice(-4) : '—';
     h += `<div class="sec">Настройки</div><div class="card">
       <div class="set"><span>Тема</span></div>
-      <div class="seg" role="group" aria-label="Тема">${[['auto', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, v]) => `<button type="button" data-theme-set="${k}" aria-pressed="${t === k}">${v}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Тема">${[['auto', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, v]) => `<button type="button" data-theme-set="${k}" aria-pressed="${t === k}">${v}</button>`).join('')}</div>
       <div class="set" style="margin-top:12px"><span>Ключ GitHub</span><span class="muted">${esc(tk)}</span></div>
       ${pushSettings()}
+      ${wxSettings()}
       <div class="set"><span>Отправка</span><span class="muted">${S.queue.length ? 'ждут отправки: ' + S.queue.length : 'всё отправлено'}</span></div>
       <div class="set"><span>Версия</span><span class="muted" id="ver">${esc(BUILD || '—')}</span></div>
       <div class="btns" style="margin-top:8px"><button type="button" class="btn soft" data-act="checkupd">Проверить обновление</button><button type="button" class="btn ghost" data-act="logout">Сменить ключ</button></div>
@@ -1527,8 +1660,7 @@ window.Splash = (() => {
   }
 
   function viewSetup(msg) {
-    const art = $('#aloe').innerHTML.replace(/<!--\/?ALOE-->/g, '');
-    return `<div class="setup">${art}<h1>Kraken</h1><p class="muted" style="margin-top:6px">Уход за Кракеном вместе с Claude</p>
+    return `<div class="setup"><div class="win sq" data-win="sq"></div><h1>Kraken</h1><p class="muted" style="margin-top:6px">Уход за Кракеном вместе с Claude</p>
       <div class="card"><h2>Ключ GitHub</h2>
         <p class="small muted">Вставьте ключ из заметки «Kraken токен» (начинается с github_pat_). Он хранится только на этом устройстве и открывает только репозиторий kraken-data.</p>
         <label for="tok" class="vh">Ключ</label>
@@ -1545,7 +1677,7 @@ window.Splash = (() => {
     const main = $('#main');
     if (!token) {
       $('#tabbar').hidden = true;
-      if (!$('#tok')) { main.innerHTML = viewSetup(); lastHtml = ''; }
+      if (!$('#tok')) { main.innerHTML = viewSetup(); lastHtml = ''; winMount(); }
       return;
     }
     $('#tabbar').hidden = false;
@@ -1557,7 +1689,7 @@ window.Splash = (() => {
     if (html === lastHtml) return;
     const open = $$('.task.open').map((x) => x.closest('[data-date]').dataset.date + '/' + x.dataset.task);
     lastHtml = html;
-    main.innerHTML = html;
+    main.innerHTML = html; winMount();
     open.forEach((k) => { const [d, id] = k.split('/'); const el = $(`[data-date="${d}"] [data-task="${CSS.escape(id)}"]`); if (el) el.classList.add('open'); });
     hydrate(main);
   }
@@ -1572,7 +1704,9 @@ window.Splash = (() => {
     if (t.dataset.themeSet) { store.set('theme', t.dataset.themeSet); applyTheme(t.dataset.themeSet); $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); return; }
     if (t.dataset.open && !t.dataset.act) { openViewer(t.dataset.open, +t.dataset.i || 0); return; }
     const act = t.dataset.act;
-    if (act === 'refresh') refresh();
+    if (act === 'refresh') { refresh(); wxFetch(true); }
+    else if (act === 'wx-on' || act === 'wx-place') wxOn();
+    else if (act === 'wx-off') { ['place', 'home', 'wx', 'wxSent'].forEach(store.del); lastHtml = ''; render(); winTick(); toast('Погода выключена'); }
     else if (act === 'cam') $('#fcam').click();
     else if (act === 'gal') $('#fgal').click();
     else if (act === 'toggle' || act === 'expand') {
@@ -1630,7 +1764,7 @@ window.Splash = (() => {
       if (!r.ok) throw new Error('repo ' + r.status);
       store.set('token', token);
       $('#tok').blur();
-      lastHtml = ''; tab = 'today'; render(); toast('Готово!'); refresh();
+      lastHtml = ''; tab = 'today'; render(); toast('Готово!'); refresh(); wxFetch(); wxMove();
     } catch (e) {
       token = '';
       err.textContent = e instanceof AuthError ? 'Ключ не подошёл. Скопируйте его из заметки целиком.' : 'Нет связи с GitHub. Проверьте интернет и попробуйте ещё раз.';
@@ -1638,7 +1772,7 @@ window.Splash = (() => {
   }
   function authFail() {
     token = ''; store.del('token');
-    $('#main').innerHTML = viewSetup('GitHub не принял ключ — возможно, его отозвали. Вставьте новый.');
+    $('#main').innerHTML = viewSetup('GitHub не принял ключ — возможно, его отозвали. Вставьте новый.'); winMount();
     $('#tabbar').hidden = true;
   }
 
@@ -1681,10 +1815,10 @@ window.Splash = (() => {
     const list = picks.slice(0, n * n);
     const S2 = 1080, pad = 24, head = 110, cell = (S2 - pad * (n + 1)) / n;
     const c = document.createElement('canvas'); c.width = S2; c.height = S2 + head; const g = c.getContext('2d');
-    g.fillStyle = '#f2f7f3'; g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = '#1f6b3d'; g.font = '700 54px -apple-system, system-ui, sans-serif'; g.fillText('Кракен', pad + 6, 78);
+    g.fillStyle = '#f7eedf'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#2e2117'; g.font = '700 54px -apple-system, system-ui, sans-serif'; g.fillText('Кракен', pad + 6, 78);
     const span = S.plant && S.plant.since ? ' · ' + ruDay(S.plant.since) + ' — ' + ruDay(baliDate()) : '';
-    g.fillStyle = '#5f7a68'; g.font = '400 30px -apple-system, system-ui, sans-serif'; g.fillText('алоэ вера' + span, pad + 230, 76);
+    g.fillStyle = '#7d6750'; g.font = '400 30px -apple-system, system-ui, sans-serif'; g.fillText('алоэ вера' + span, pad + 230, 76);
     for (let k = 0; k < list.length; k++) {
       try {
         const url = await imgUrl(list[k].path, false);
@@ -1781,6 +1915,154 @@ window.Splash = (() => {
     setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
     window.addEventListener('pageshow', (e) => { if (e.persisted) updCheck(true); });
     window.addEventListener('online', () => updCheck(true));
+  }
+
+  // ================= окно с Кракеном =================
+  // Неподвижная картина той же сцены, что в заставке: рисуется один раз для каждого света и погоды и хранится на устройстве.
+  // Элемент окна живёт между перерисовками экрана, поэтому картинка не мигает; новая проявляется поверх старой.
+  const WIN = {}, WIN_KEEP = 14;
+  const WIN_VIEW = {
+    today: (w, h) => w > 500 ? { k: h * 0.76 / 37.5, cx: w * 0.68, yb: h * 0.905, pitch: 10 } : { k: h * 0.755 / 37.5, cx: w * 0.665, yb: h * 0.90, pitch: 14 },
+    sq: (w, h) => ({ k: h * 0.84 / 37.5, cx: w / 2, yb: h * 0.90 })
+  };
+  let winQ = Promise.resolve();
+  function winMount() {
+    $$('[data-win]').forEach((slot) => {
+      const v = slot.dataset.win, W = WIN[v] || (WIN[v] = { el: slot, key: '' });
+      if (W.el !== slot) slot.replaceWith(W.el);
+      winDraw(v);
+    });
+  }
+  const winTick = () => Object.keys(WIN).forEach(winDraw);
+  async function winDraw(v) {
+    const W = WIN[v];
+    if (!W || !W.el.isConnected) return;
+    if (Splash.on) { if (!W.wait) { W.wait = true; Splash.after(() => { W.wait = false; winDraw(v); }); } return; }
+    const w = W.el.clientWidth, h = W.el.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 3), n = KrakenSky.now();
+    const key = 'win:' + [v, n.light, n.kind, w + 'x' + h + '@' + dpr, BUILD].join(':');
+    if (!w || !h || key === W.key) return;
+    W.key = key; W.el.dataset.light = n.light; W.el.dataset.kind = n.kind;
+    let blob = await idb.get('img', key);
+    if (!blob) {
+      const job = winQ.then(async () => {
+        if (W.key !== key || window.__noScene) return null;
+        await new Promise((r) => setTimeout(r, 650));   // сначала пусть закроется заставка и покажется экран
+        for (let i = 0; wxBusy && i < 40; i++) await new Promise((r) => setTimeout(r, 100));   // прогноз вот-вот придёт — рисуем сразу по нему
+        if (W.key !== key) return null;
+        return new Promise((res) => {
+          const tm = setTimeout(() => res(null), 30000), view = WIN_VIEW[v](w, h);
+          KrakenScene({ light: n.light, kind: n.kind, still: Object.assign({ w, h, dpr }, view), done: (b) => { clearTimeout(tm); res(b); } });
+        });
+      });
+      winQ = job.catch(() => null);
+      blob = await winQ;
+      if (blob) { await idb.put('img', key, blob); winPrune(key); }
+    }
+    if (W.key !== key) return;                          // пока рисовали, сменилась погода или размер
+    if (!blob) { W.el.classList.add('nofx'); return; }  // нет видеочипа — вместо картины значок
+    const im = new Image(), old = $$('img', W.el), url = URL.createObjectURL(blob);
+    im.alt = ''; im.src = url; if (im.decode) await im.decode().catch(() => {});
+    W.el.classList.remove('nofx'); W.el.append(im); void im.offsetWidth; im.classList.add('on');
+    setTimeout(() => { old.forEach((x) => x.remove()); URL.revokeObjectURL(url); }, 700);
+  }
+  function winPrune(key) {   // храним последние картины этой версии
+    const list = store.get('wins', []).filter((k) => k !== key), old = list.filter((k, i) => !k.endsWith(':' + BUILD) || i < list.length - WIN_KEEP + 1);
+    old.forEach((k) => idb.del('img', k));
+    store.set('wins', list.filter((k) => !old.includes(k)).concat(key));
+  }
+  let winRz = 0; window.addEventListener('resize', () => { clearTimeout(winRz); winRz = setTimeout(winTick, 250); });
+
+  // ================= погода =================
+  // Место — по геопозиции телефона (спрашивает iPhone, после нажатия кнопки), округляется примерно до 5 км, хранится только
+  // на устройстве и уходит только в Open-Meteo. Прогноз (замер, часы, дни, восход и закат) — в kraken:wx: по нему и вид за окном.
+  // Для ежедневного разбора сводка по дням — без места — раз в 3 часа записывается в kraken-data/weather.json.
+  const WX_API = window.KRAKEN_WX || 'https://api.open-meteo.com/v1/forecast';
+  const GEO = 'geolocation' in navigator;
+  const WX_ICON = '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4" fill="#f2ac2f"/><path d="M9 2.5v1.2M2.5 9h1.2M4.4 4.4l.9.9M13.6 4.4l-.9.9" stroke="#e59a1f" stroke-width="1.6" stroke-linecap="round"/><path d="M8.5 19.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.3 3.4 3.4 0 0 1-.6 6.7z" fill="#8fb4c4"/></svg>';
+  const WX_TXT = { 0: 'Ясно', 1: 'Почти ясно', 2: 'Облачно с прояснениями', 3: 'Пасмурно', 45: 'Туман', 48: 'Туман', 51: 'Морось', 53: 'Морось', 55: 'Сильная морось', 56: 'Морось', 57: 'Морось', 61: 'Небольшой дождь', 63: 'Дождь', 65: 'Ливень', 66: 'Ледяной дождь', 67: 'Ледяной дождь', 71: 'Снег', 73: 'Снег', 75: 'Снегопад', 77: 'Снег', 80: 'Небольшой дождь', 81: 'Дождь', 82: 'Ливень', 85: 'Снег', 86: 'Снегопад', 95: 'Гроза', 96: 'Гроза с градом', 99: 'Гроза с градом' };
+  const wxText = (c, short) => short && c === 2 ? 'Облачно' : short && (c === 61 || c === 80) ? 'Дождик' : WX_TXT[c] || '—';
+  const deg = (t) => { const v = Math.round(t); return (v < 0 ? '−' + -v : v) + '°'; };
+  const mmText = (v) => v < 0.1 ? 'не было' : v < 1 ? '< 1 мм' : Math.round(v) + ' мм';
+  const wxNow = () => store.get('place', null) ? KrakenSky.at(Date.now(), KrakenSky.read()) : null;
+  const wxRain = (w) => { const i = Math.floor((Date.now() / 1000 - w.h0) / 3600); return w.h.slice(Math.max(0, i - 23), i + 1).reduce((a, x) => a + (x[2] || 0), 0); };
+  const km = (a, b) => { const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return Math.hypot(x, y) * 6371; };
+
+  function wxPack(j) {
+    const r1 = (v) => v == null ? null : Math.round(v * 10) / 10, H = j.hourly, D = j.daily, C = j.current;
+    const h = H.time.map((_, i) => [r1(H.temperature_2m[i]), H.relative_humidity_2m[i], r1(H.precipitation[i]), H.weather_code[i]]);
+    const days = D.time.map((t, i) => {
+      const date = baliDate(new Date((t + 43200) * 1000)), hum = H.time.map((x, k) => baliDate(new Date(x * 1000)) === date ? H.relative_humidity_2m[k] : null).filter((x) => x != null);
+      return { date, tmin: r1(D.temperature_2m_min[i]), tmax: r1(D.temperature_2m_max[i]), hum: hum.length ? Math.round(hum.reduce((a, x) => a + x, 0) / hum.length) : null, humMin: hum.length ? Math.min(...hum) : null, rain: r1(D.precipitation_sum[i]), sun: r1((D.sunshine_duration[i] || 0) / 3600), code: D.weather_code[i] };
+    });
+    return { at: Date.now(), cur: { t: r1(C.temperature_2m), hum: C.relative_humidity_2m, mm: r1(C.precipitation), code: C.weather_code }, h0: H.time[0], h, days, sun: D.sunrise.map((x, i) => [x * 1000, D.sunset[i] * 1000]) };
+  }
+  let wxBusy = false;
+  async function wxFetch(force) {
+    const pl = store.get('place', null), w = KrakenSky.read();
+    if (!pl || wxBusy || (!force && w && Date.now() - w.at < 1200000)) { wxSend(); return false; }
+    wxBusy = true; let good = false;
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const q = { latitude: pl.lat, longitude: pl.lon, current: 'temperature_2m,relative_humidity_2m,precipitation,weather_code', hourly: 'temperature_2m,relative_humidity_2m,precipitation,weather_code', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunshine_duration,sunrise,sunset', past_days: 7, forecast_days: 3, timezone: TZ, timeformat: 'unixtime' };
+      const r = await fetch(WX_API + '?' + new URLSearchParams(q), { signal: ctl.signal, cache: 'no-store' });
+      if (!r.ok) throw new Error('wx ' + r.status);
+      store.set('wx', wxPack(await r.json())); good = true;
+    } catch (e) { /* нет связи — остаётся прежний прогноз */ }
+    clearTimeout(tm); wxBusy = false;
+    if (good) { render(); winTick(); wxSend(); }
+    return good;
+  }
+  const locate = () => new Promise((res, rej) => navigator.geolocation.getCurrentPosition((p) => res({ lat: Math.round(p.coords.latitude * 20) / 20, lon: Math.round(p.coords.longitude * 20) / 20, at: Date.now() }), rej, { enableHighAccuracy: false, timeout: 20000, maximumAge: 3600000 }));
+  async function wxOn() {   // по нажатию: iPhone спросит разрешение
+    toast('Определяю место…', 4000);
+    try {
+      const p = await locate();
+      store.set('place', p); store.set('home', { lat: p.lat, lon: p.lon }); store.del('geo'); store.del('wxSent');
+      toast(await wxFetch(true) ? 'Погода за окном — настоящая' : 'Место есть, но прогноз не загрузился. Попробую позже', 3000);
+    } catch (e) {
+      if (e && e.code === 1) { store.set('geo', 'denied'); toast('iPhone не разрешил геопозицию. Как включить — «Кракен» → Настройки', 4500); } else toast('Не получилось определить место. Попробуйте ещё раз', 3000);
+    }
+    lastHtml = ''; render();
+  }
+  async function wxMove() { // место переехало? Молча — только если разрешение уже дано
+    const pl = store.get('place', null);
+    if (!pl || !GEO || Date.now() - pl.at < 6 * 3600000 || !navigator.permissions) return;
+    try {
+      if ((await navigator.permissions.query({ name: 'geolocation' })).state !== 'granted') return;
+      const p = await locate(), home = store.get('home', p);
+      if (!store.get('place', null)) return;
+      store.set('place', Object.assign(p, km(home, p) > 60 ? { away: true } : {}));   // далеко от дома — погода не Кракена, в разбор не идёт
+      if (km(pl, p) > 8) wxFetch(true);
+    } catch (e) { /* остаётся прежнее место */ }
+  }
+  async function wxSend() {
+    const w = KrakenSky.read(), pl = store.get('place', null);
+    if (!w || !w.days || !pl || pl.away || !token || !I || !S.online || Date.now() - w.at > 3600000 || Date.now() - store.get('wxSent', 0) < 3 * 3600000) return;
+    store.set('wxSent', Date.now());
+    try {
+      const path = 'weather.json', today = baliDate(), old = (await getJSON(path).catch(() => null)) || {}, by = {};
+      (old.days || []).forEach((d) => { if (!d.forecast) by[d.date] = d; });
+      w.days.forEach((d) => { by[d.date] = Object.assign({ date: d.date, text: wxText(d.code) }, d, d.date >= today ? { forecast: true } : {}); });
+      const data = { updated: new Date(w.at).toISOString(), source: 'Open-Meteo: расчёт модели для района, не датчик у Кракена', now: Object.assign({ text: wxText(w.cur.code) }, w.cur), rain24: Math.round(wxRain(w) * 10) / 10, days: Object.values(by).sort((a, b) => a.date < b.date ? -1 : 1).slice(-60) };
+      const sha = await currentSha(path);
+      const r = await gh('/contents/' + path, { method: 'PUT', body: JSON.stringify({ message: 'Погода ' + today, content: b64utf8(JSON.stringify(data, null, 1) + '\n'), branch: BRANCH, sha: sha || undefined }) });
+      if (!r.ok) throw new Error('put ' + r.status);
+      const j = await r.json(); if (I && j.content) I.sha[path] = j.content.sha;
+    } catch (e) { store.set('wxSent', Date.now() - 2.5 * 3600000); }   // ещё раз через полчаса
+  }
+  function wxSettings() {
+    const pl = store.get('place', null), a = wxNow(), w = KrakenSky.read();
+    if (!GEO) return '';
+    if (!pl) {
+      const no = store.get('geo', '') === 'denied';
+      return `<div class="set"><span>Погода</span><span class="muted">${no ? 'нет разрешения' : 'выключена'}</span></div>
+        ${no ? '<p class="hint" style="margin:0 0 10px">Разрешить: Настройки iPhone → Конфиденциальность и безопасность → Службы геолокации → Сайты Safari → «При использовании». Потом вернитесь и нажмите ещё раз.</p>' : ''}
+        <div class="btns" style="margin:0 0 10px"><button type="button" class="btn soft" data-act="wx-on">Включить погоду</button></div>`;
+    }
+    const m = w && w.at ? Math.round((Date.now() - w.at) / 60000) : null, ago = m === null ? '' : m < 2 ? 'только что' : m < 60 ? m + ' мин назад' : Math.round(m / 60) + ' ч назад';
+    return `<div class="set"><span>Погода</span><span class="muted">${a ? deg(a.t) + ', ' + wxText(a.code).toLowerCase() + ' · ' + ago : 'жду прогноз'}</span></div>
+      <p class="hint" style="margin:0 0 10px">Это расчёт <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo.com</a> для вашего района: короткий местный ливень может не совпасть. Место хранится только на этом устройстве, с точностью около 5 км.</p>
+      <div class="btns" style="margin:0 0 10px"><button type="button" class="btn soft" data-act="wx-place">Обновить место</button><button type="button" class="btn ghost" data-act="wx-off">Выключить</button></div>`;
   }
 
   // ================= уведомления и цифра на иконке =================
@@ -1883,6 +2165,7 @@ window.Splash = (() => {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     if (UPD_ON) updCheck(true);
+    winTick(); wxFetch(); wxMove();
     if (token && Date.now() - lastRefresh > 60000) { lastRefresh = Date.now(); refresh(true).then(updateBadge); }
     else flush();
   });
@@ -1890,19 +2173,23 @@ window.Splash = (() => {
   // раз в 10 минут — свежие данные (вдруг Claude уже написал разбор)
   setInterval(() => { if (token && document.visibilityState === 'visible' && !viewerOpen) refresh(true).then(updateBadge); }, 600000);
 
+  // свет за окном меняется со временем: раз в 5 минут — картина и строка погоды, прогноз — не чаще раза в 20 минут
+  setInterval(() => { if (document.visibilityState !== 'visible' || viewerOpen || !token) return; wxFetch(); winTick(); if (tab === 'today' && !isBusy()) render(); }, 300000);
+
   (async () => {
     render();
+    if (token) { wxFetch(); wxMove(); }
     if (!token) { window.__splashReady(); return; }
     try { await loadCached(); render(); } finally { window.__splashReady(); }
     updateBadge();
     lastRefresh = Date.now();
     await refresh(true);
-    updateBadge();
+    updateBadge(); wxSend();
   })();
 
   // для проверок (tools/check.js)
   window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy };
-  window.__k = { S, get I() { return I; }, flush, refresh, get flushing() { return flushing; }, pushState };
+  window.__k = { S, get I() { return I; }, wxFetch, wxMove, wxSend, WIN, flush, refresh, get flushing() { return flushing; }, pushState };
 })();
 </script>
 </body>

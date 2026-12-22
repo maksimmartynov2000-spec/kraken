@@ -1,9 +1,9 @@
 // Проверка «Kraken»: вид на iPhone 15 и iPad Pro 11 (обе ориентации), светлая и тёмная тема,
 // вход по ключу, задания и отметки, фото (отправка и очередь без связи), пометки, вкладки, самообновление.
-// GitHub подменяется: запросы к api.github.com отвечает сама проверка (репозиторий в памяти).
-// Запуск: node tools/check.js            — всё (три части идут одновременно)
+// погода и геопозиция, окно с Кракеном. GitHub, Open-Meteo и сервер уведомлений подменяются: отвечает сама проверка.
+// Запуск: node tools/check.js            — всё (части идут одновременно)
 //         node tools/check.js quick      — только iPhone 15 и iPad Pro 11 стоя
-//         node tools/check.js part=splash — одна часть: app (работа приложения), view (вид), splash (заставка)
+//         node tools/check.js part=splash — одна часть: app (работа приложения), view (вид), wx (погода и окно), splash (заставка)
 //         node tools/check.js --data=../kraken-data  — вместо вымышленных данных взять папку (только для своих скриншотов)
 // Скриншоты — в .work/ (в git не попадают).
 const { chromium } = require('playwright');
@@ -21,7 +21,7 @@ const PART = (process.argv.find((a) => a.startsWith('part=')) || '').slice(5);
 const part = (p) => !PART || PART === p;
 if (!PART && !DATA) { // части — отдельными процессами: так быстрее, вывод — по порядку
   const { spawn } = require('child_process');
-  Promise.all(['app', 'view', 'splash'].map((x) => new Promise((done) => {
+  Promise.all(['app', 'view', 'wx', 'splash'].map((x) => new Promise((done) => {
     let out = ''; const c = spawn(process.execPath, [__filename, 'part=' + x, ...process.argv.slice(2)], { stdio: ['ignore', 'pipe', 'pipe'] });
     c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => done({ out, code }));
   }))).then((r) => { r.forEach((x) => process.stdout.write(x.out)); const bad = r.filter((x) => x.code).length; console.log(bad ? '\nИТОГ: есть ошибки' : '\nИТОГ: всё прошло. Скриншоты — в .work/'); process.exit(bad ? 1 : 0); });
@@ -165,13 +165,28 @@ const PUSH_STUB = () => {
   }
 };
 
+// ---------- поддельный Open-Meteo: формат ответа как у настоящего (время — в секундах UTC) ----------
+const wxAnswer = (code) => {
+  const H = 3600, now = Math.floor(Date.now() / 1000), d0 = Math.floor((now + 8 * H) / 86400) * 86400 - 8 * H - 7 * 86400;
+  const hours = [...Array(240)].map((_, i) => d0 + i * H), days = [...Array(10)].map((_, i) => d0 + i * 86400);
+  return { latitude: -8.625, longitude: 115.25, utc_offset_seconds: 28800, timezone: 'Asia/Makassar', elevation: 12,
+    current: { time: now - now % 900, interval: 900, temperature_2m: 26.44, relative_humidity_2m: 88, precipitation: 0.7, weather_code: code },
+    hourly: { time: hours, temperature_2m: hours.map((_, i) => 25 + (i % 24) / 4), relative_humidity_2m: hours.map(() => 80), precipitation: hours.map((t) => (t <= now && t > now - 24 * H ? 0.5 : 0)), weather_code: hours.map((t) => (Math.abs(t - now) < 1.5 * H ? code : 3)) },
+    daily: { time: days, weather_code: days.map(() => 80), temperature_2m_max: days.map((_, i) => 30 + i / 10), temperature_2m_min: days.map(() => 24), precipitation_sum: days.map(() => 6.2), sunshine_duration: days.map(() => 21600), sunrise: days.map((t) => t + 6 * H), sunset: days.map((t) => t + 18.5 * H) } };
+};
+// место в проверках — просто центр Денпасара, не адрес владельца
+const WXCTX = (code) => ({ wx: { code, log: [] }, geolocation: { latitude: -8.67131, longitude: 115.21262 }, permissions: ['geolocation'] });
+
 async function newPage(browser, repo, opts) {
-  const { pushLog, splash, hold, ...rest } = opts || {};
+  const { pushLog, splash, hold, wx, scene, ...rest } = opts || {};
   const ctx = await browser.newContext(Object.assign({ deviceScaleFactor: 1, hasTouch: true, serviceWorkers: 'block' }, rest));
   // заставку проверяет свой блок; в остальных она не нужна
   if (!splash) await ctx.addInitScript(() => { window.__noSplash = true; });
   // hold: приложение «ещё грузится», пока проверка сама не вызовет window.__release()
   if (hold) await ctx.addInitScript(() => { let f = null; Object.defineProperty(window, '__splashReady', { configurable: true, get: () => () => {}, set: (v) => { f = v; } }); window.__release = () => f && f(); });
+  // окно на «Сегодня» рисует та же сцена — процессором это небыстро, поэтому только там, где его проверяем
+  if (!scene) await ctx.addInitScript(() => { window.__noScene = true; });
+  await ctx.route('https://api.open-meteo.com/**', (r) => { if (!wx || wx.off) return r.abort('internetdisconnected'); wx.log.push(new URL(r.request().url())); return r.fulfill({ status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(wxAnswer(wx.code)) }); });
   await ctx.route('https://api.github.com/**', (r) => ghRoute(repo, r));
   if (pushLog) { await ctx.route(PUSH + '/**', (r) => pushRoute(pushLog, r)); await ctx.addInitScript(PUSH_STUB); }
   const page = await ctx.newPage();
@@ -313,7 +328,7 @@ async function layoutCheck(page, name, w) {
     ok((await page.$$('.ba figure')).length === 2, 'коллаж: было / сейчас');
     ok((await page.$$('.mosaic .tile')).length === 2, 'коллаж: лучшие кадры');
     await page.click('[data-tab="plant"]');
-    ok(/Свет/.test(await page.textContent('main')) && await page.isVisible('.hero svg'), 'Кракен: паспорт, уход, рисунок');
+    ok(/Свет/.test(await page.textContent('main')) && await page.isVisible('.hero .win'), 'Кракен: паспорт, уход, картина');
     await page.click('[data-theme-set="dark"]');
     ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'тема переключается');
     ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; '));
@@ -345,9 +360,9 @@ async function layoutCheck(page, name, w) {
       const go = document.querySelector('.sp-go'), b = X.S.bar;
       return { W: innerWidth, H: innerHeight, plant: box, name: r('.sp-name'), bar: { l: b[0], t: b[1], r: b[0] + b[2], b: b[1] + b[3] }, go: r('.sp-go'), goPx: parseFloat(getComputedStyle(go).fontSize), goOp: +getComputedStyle(go).opacity, cv: r('.sp-cv'), prog: X.bar };
     });
-    const views = [['iphone15', 393, 852, 'morning', 0, 'light', 2], ['ipadpro11', 834, 1194, 'sunset', 0, 'light', 1], ['ipadpro11-land', 1194, 834, 'night', 0, 'dark', 1], ['iphone-land', 852, 393, 'day', 1, 'light', 1]];
-    const one = async ([name, w, h, light, rain, scheme, dpr]) => {
-      const P = await start({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: dpr, q: `?light=${light}&rain=${rain}` }), { page } = P;
+    const views = [['iphone15', 393, 852, 'morning', 'clear', 'light', 2], ['ipadpro11', 834, 1194, 'sunset', 'partly', 'light', 1], ['ipadpro11-land', 1194, 834, 'night', 'storm', 'dark', 1], ['iphone-land', 852, 393, 'day', 'pour', 'light', 1]];
+    const one = async ([name, w, h, light, wx, scheme, dpr]) => {
+      const P = await start({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: dpr, q: `?light=${light}&wx=${wx}` }), { page } = P;
       await P.born();
       const shot = async (ms, tag) => { await page.evaluate((v) => window.SplashScene.seek(v), ms); await page.screenshot({ path: path.join(WORK, `splash-${name}-${tag}.png`) }); };
       await page.mouse.click(w / 2, h / 2); await page.waitForTimeout(80);
@@ -387,7 +402,7 @@ async function layoutCheck(page, name, w) {
         const dt = (Date.now() - t0) / 1000;
         ok(!await page.$('#splash') && dt > 9.8 && dt < 14, `без касания заставка ушла сама через 10 секунд (${dt.toFixed(1)})`);
         ok(/НОВОЕ ЗАДАНИЕ/.test(await page.textContent('#main')) && (await page.$$('.task')).length === 3, 'дальше — приложение, пришедшее за это время уже на экране');
-        ok(await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content).join()) === '#f2f2f7,#000000', 'полоска с часами — снова в цвет приложения');
+        ok(await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content).join()) === '#f5ebdc,#17110c', 'полоска с часами — снова в цвет приложения');
         ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; '));
         await P.ctx.close();
       },
@@ -439,17 +454,112 @@ async function layoutCheck(page, name, w) {
         ok(await B.page.$('#splash') === null && await B.page.isVisible('#tabbar'), 'сбой посреди подготовки — тоже сразу приложение'); await B.ctx.close();
         const V = await start({ q: '?v=x' }); ok(await V.page.$('#splash') === null, 'после самообновления (?v=) заставки нет'); await V.ctx.close();
       },
-      async () => { // «уменьшение движения», свет по времени на Бали, дождь
+      async () => { // «уменьшение движения», свет по времени на Бали
         const P = await start({ reducedMotion: 'reduce' }), { page } = P; await P.born(); await page.waitForTimeout(200);
         const r = await page.evaluate(() => ({ g: window.SplashScene.LEAF.every((l) => l.g > 0.999), a: document.getAnimations().length, bar: window.SplashScene.bar }));
         ok(r.g && r.a === 0 && r.bar === 1, '«Уменьшение движения» — сразу последний кадр'); await page.screenshot({ path: path.join(WORK, 'splash-reduced.png') }); await P.ctx.close();
         const got = [];
-        for (const hh of [7, 12, 17.5, 22]) { const L = await start({ q: '', nogpu: true, init: `{ const t = Date.UTC(2026, 0, 2, 0) + ${hh - 8} * 3600e3, d = Date.now() - t, n = Date.now; Date.now = () => n() - d; Math.random = () => ${hh === 12 ? 0.1 : 0.9}; }` }); got.push(await L.page.evaluate(() => window.SplashScene.info.light + (window.SplashScene.info.rain ? '+дождь' : ''))); await L.ctx.close(); }
-        ok(got.join() === 'morning,day+дождь,sunset,night', 'свет — по времени на Бали: 7:00, 12:00, 17:30, 22:00; дождь — иногда (' + got.join(', ') + ')');
+        for (const hh of [7, 12, 17.5, 22]) { const L = await start({ q: '', nogpu: true, init: `{ const t = Date.UTC(2026, 0, 2, 0) + ${hh - 8} * 3600e3, d = Date.now() - t, n = Date.now; Date.now = () => n() - d; }` }); got.push(await L.page.evaluate(() => window.SplashScene.info.light + '/' + window.SplashScene.info.kind)); await L.ctx.close(); }
+        ok(got.join() === 'morning/clear,day/clear,sunset/clear,night/clear', 'погода выключена — ясно, свет по времени на Бали: 7:00, 12:00, 17:30, 22:00 (' + got.join(', ') + ')');
       },
     ];
-    await Promise.all(jobs.slice(1, 3).map((f) => f())); await Promise.all(jobs.slice(3).map((f) => f()));
+    jobs.push(async () => { // все виды погоды и зарницы
+      const bad = [], K = ['clear', 'partly', 'cloudy', 'drizzle', 'rain', 'pour', 'storm'], L = ['day', 'morning', 'sunset', 'night']; let fl = null;
+      await Promise.all(K.map(async (k, i) => {
+        const P = await start({ q: `?light=${L[i % 4]}&wx=${k}`, viewport: { width: 200, height: 420 } }); await P.born();
+        const r = await P.page.evaluate(() => {
+          const X = window.SplashScene, gl = document.querySelector('.sp-cv').getContext('webgl2'); let err = 0; for (const t of [0, 2600, 5000, 9900]) { X.seek(t); err = err || gl.getError(); }
+          for (const m of ['drawArrays', 'drawElements', 'drawArraysInstanced']) gl[m] = () => {}; const F = []; for (let f = 0; f <= 1200; f++) { X.seek(f * 1000 / 60); F.push(X.flash); }
+          return { kind: X.info.kind, rain: X.info.rain, err, F };
+        });
+        if (r.err || r.kind !== k || r.rain !== i > 2 || (k !== 'storm' && r.F.some((v) => v))) bad.push(k); if (k === 'storm') fl = r.F; await P.ctx.close();
+      }));
+      ok(!bad.length, 'ясно, облачно, пасмурно, три дождя и гроза рисуются без ошибок ' + bad.join(', '));
+      let up = 0, rate = 0; const starts = []; fl.forEach((v, i) => { if (!i) return; rate = Math.max(rate, v - fl[i - 1]); if (v > 0.12 && !up) { up = 1; starts.push(i / 60); } if (v < 0.03) up = 0; });
+      ok(Math.max(...fl) < 1.3 && rate < 0.16 && starts.length >= 3 && starts.every((t, i) => !i || t - starts[i - 1] > 2.4), `зарницы мягкие и редкие: ${starts.map((t) => t.toFixed(1)).join(', ')} с, нарастают плавно`);
+    });
+    await Promise.all(jobs.slice(1, 3).map((f) => f())); await Promise.all(jobs.slice(3, 6).map((f) => f())); await Promise.all(jobs.slice(6).map((f) => f()));
     await jobs[0](); // замер плавности — последним и в одиночку: соседние страницы здесь отнимают процессор
+  }
+
+  // ---------- погода и окно с Кракеном ----------
+  if (!DATA && part('wx')) {
+    console.log('Погода и окно:');
+    const VP = { width: 393, height: 852 }, wj = 'weather.json';
+    const sky = (page) => page.evaluate(() => ({ t: (document.querySelector('.sky .sn') || {}).textContent || '', row: (document.querySelector('.wxrow') || {}).textContent || '', on: !!document.querySelector('.sky [data-act="wx-on"]'), kind: (document.querySelector('.sky .win') || { dataset: {} }).dataset.kind, light: (document.querySelector('.sky .win') || { dataset: {} }).dataset.light }));
+    const preset = (ctx, place) => ctx.addInitScript(([t, p]) => { if (localStorage.getItem('kraken:seen')) return; localStorage.setItem('kraken:seen', '1'); localStorage.setItem('kraken:token', JSON.stringify(t)); if (p) { localStorage.setItem('kraken:place', JSON.stringify(p)); localStorage.setItem('kraken:home', JSON.stringify(p)); } }, [TOKEN, place]);
+    const HOME = { lat: -8.65, lon: 115.2, at: Date.now() };
+    await Promise.all([
+      async () => { // включить по нажатию
+        const old = { days: [{ date: '2026-01-01', tmin: 23, tmax: 30, hum: 80, rain: 5, code: 61 }, { date: today, tmax: 11, forecast: true }] };
+        const repo = makeRepo({ ...files, [wj]: old }), O = WXCTX(63), { ctx, page } = await newPage(browser, repo, { viewport: VP, ...O });
+        const all = []; page.on('request', (r) => all.push(r.url() + ' ' + (r.postData() || '')));
+        await login(page, url);
+        const a = await sky(page);
+        ok(a.on && !a.row && O.wx.log.length === 0, 'пока погоду не включили — кнопка, запросов о погоде нет');
+        await layoutCheck(page, 'кнопка погоды', 393);
+        await page.click('.sky [data-act="wx-on"]');
+        await page.waitForSelector('.wxrow', { timeout: 8000 });
+        const b = await sky(page), q = O.wx.log[0].searchParams;
+        ok(/26°Дождь/.test(b.t) && /88 %/.test(b.row) && /12 мм/.test(b.row) && /Завтра до 31°Дождик/.test(b.row) && b.kind === 'rain', 'после нажатия: температура, погода, влажность, дождь за сутки, завтра — и дождь за окном');
+        ok(q.get('latitude') === '-8.65' && q.get('longitude') === '115.2', 'место уходит округлённым (около 5 км)');
+        ok(await page.$eval('.wxsrc a', (e) => e.href) === 'https://open-meteo.com/', 'источник погоды подписан');
+        await page.screenshot({ path: path.join(WORK, 'weather.png') });
+        ok(await until(() => repo.puts.includes(wj)), 'сводка для разбора ушла в kraken-data/weather.json');
+        const w = repo.json(wj), txt = repo.files.get(wj).toString();
+        ok(w.days.length === 11 && w.days[0].date === '2026-01-01' && w.days.filter((d) => d.forecast).length === 3 && w.days.find((d) => d.date === today).tmax === 30.7 && w.rain24 === 12 && w.now.hum === 88 && w.days[3].hum === 80, 'в сводке: прошлые дни сохранились, неделя истории, сегодня и два дня вперёд');
+        ok(!/8\.6|115\.|lat|lon/.test(txt) && all.filter((x) => /115[.,]2|-8[.,]6/.test(x)).every((x) => x.startsWith('https://api.open-meteo.com/')), 'места нет ни в сводке, ни в других запросах');
+        await page.evaluate(() => window.__k.wxFetch(true)); await page.waitForTimeout(500);
+        ok(repo.puts.filter((x) => x === wj).length === 1, 'сводка пишется не чаще раза в 3 часа');
+        // нет связи с погодой: сначала прогноз на этот час, через двое суток — ясно
+        O.wx.off = true;
+        const back = async (h) => { await page.evaluate((h) => { const w = JSON.parse(localStorage.getItem('kraken:wx')); w.at -= h * 3600e3; localStorage.setItem('kraken:wx', JSON.stringify(w)); }, h); await page.reload(); await page.waitForSelector('.task'); await page.waitForTimeout(300); return sky(page); };
+        const c = await back(3); ok(c.kind === 'rain' && /Дождь/.test(c.t) && !/26°/.test(c.t), 'прогноз не обновился 3 часа — берётся час из него');
+        const d = await back(60); ok(d.kind === 'clear' && !d.row && !d.on, 'прогноз старше двух суток — просто ясно, без старых цифр');
+        await page.click('[data-tab="plant"]'); ok(/жду прогноз/.test(await page.textContent('main')), 'в настройках — «жду прогноз»');
+        await page.click('[data-act="wx-off"]'); await page.waitForTimeout(200);
+        ok(await page.evaluate(() => ['place', 'home', 'wx'].every((k) => localStorage.getItem('kraken:' + k) === null)) && await page.isVisible('main [data-act="wx-on"]'), '«Выключить» — место и прогноз стёрты с устройства');
+        ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; ')); await ctx.close();
+      },
+      async () => { // не разрешили
+        const { ctx, page } = await newPage(browser, makeRepo(files), { viewport: VP });
+        await ctx.addInitScript(() => { navigator.geolocation.getCurrentPosition = (a, b) => setTimeout(() => b({ code: 1 }), 20); });
+        await login(page, url); await page.click('.sky [data-act="wx-on"]'); await page.waitForTimeout(400);
+        ok(/не разрешил/.test(await page.textContent('#toast')) && !(await sky(page)).on, 'геопозицию не разрешили — подсказка, кнопка на «Сегодня» не мешает');
+        await page.click('[data-tab="plant"]'); ok(/Службы геолокации/.test(await page.textContent('main')) && await page.isVisible('main [data-act="wx-on"]'), 'в настройках — как разрешить'); await ctx.close();
+      },
+      async () => { // уехали далеко: погода — где телефон, но в разбор не идёт
+        const repo = makeRepo(files), O = WXCTX(2); O.geolocation = { latitude: 1.35, longitude: 103.82 };
+        const { ctx, page } = await newPage(browser, repo, { viewport: VP, ...O }); await preset(ctx, { ...HOME, at: Date.now() - 86400e3 });
+        await page.goto(url); await page.waitForFunction(() => (JSON.parse(localStorage.getItem('kraken:place')) || {}).away, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(700);
+        ok(await page.evaluate(() => JSON.parse(localStorage.getItem('kraken:place')).away === true) && O.wx.log.some((x) => x.searchParams.get('latitude') === '1.35'), 'переехали с разрешением — место обновилось само');
+        const n = repo.puts.filter((x) => x === wj).length; await page.evaluate(() => { localStorage.removeItem('kraken:wxSent'); return window.__k.wxSend(); });
+        ok(repo.puts.filter((x) => x === wj).length === n, 'далеко от дома — погода не Кракена, в сводку не пишется'); await ctx.close();
+      },
+      async () => { // картина в окне: рисуется один раз, хранится, меняется вместе с погодой
+        const O = WXCTX(3), { ctx, page } = await newPage(browser, makeRepo(files), { viewport: VP, scene: true, deviceScaleFactor: 2, ...O }); await preset(ctx, HOME);
+        await ctx.addInitScript(() => { window.__drawn = 0; let f = null; Object.defineProperty(window, 'KrakenScene', { configurable: true, get: () => f && ((o) => { window.__drawn++; return f(o); }), set: (v) => { f = v; } }); });
+        const pic = () => page.waitForFunction(() => document.querySelector('.sky .win img.on'), null, { timeout: 30000 });
+        await page.goto(url + '?light=day'); await pic(); await page.waitForTimeout(900);
+        const a = await page.evaluate(() => { const i = document.querySelector('.sky .win img'), b = document.querySelector('.sky .win').getBoundingClientRect(); return { n: window.__drawn, w: i.naturalWidth, h: i.naturalHeight, bw: b.width, bh: b.height, imgs: document.querySelectorAll('.sky .win img').length }; });
+        ok(a.n === 1 && a.w === Math.round(a.bw * 2) && a.h === Math.round(a.bh * 2) && a.imgs === 1, `окно нарисовано в полной чёткости (${a.w}×${a.h})`);
+        await page.click('[data-tab="diary"]'); await page.click('[data-tab="today"]');
+        ok(await page.evaluate(() => !!document.querySelector('.sky .win img.on') && window.__drawn === 1), 'вернулись на вкладку — картина на месте, заново не рисуется');
+        await page.reload(); await pic(); ok(await page.evaluate(() => window.__drawn) === 0, 'после перезапуска картина — из памяти устройства');
+        O.wx.code = 95; await page.evaluate(() => window.__k.wxFetch(true)); await page.waitForFunction(() => window.__drawn === 1 && document.querySelector('.sky .win').dataset.kind === 'storm', null, { timeout: 20000 }).catch(() => {});
+        ok((await sky(page)).kind === 'storm' && /Гроза/.test((await sky(page)).t), 'погода сменилась — сменилась и картина'); await page.waitForFunction(() => document.querySelectorAll('.sky .win img').length === 1, null, { timeout: 20000 }).catch(() => {});
+        ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; ')); await ctx.close();
+        const N = await newPage(browser, makeRepo(files), { viewport: VP, scene: true }); await N.ctx.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl2' ? null : g.call(this, t, ...a); }; });
+        await login(N.page, url); await N.page.waitForSelector('.sky .win.nofx', { timeout: 8000 }).catch(() => {}); await N.page.screenshot({ path: path.join(WORK, 'win-nofx.png') }); ok(await N.page.$('.sky .win.nofx') !== null && N.page.errs.length === 0, 'нет WebGL — в окне рисунок со значка'); await N.ctx.close();
+      },
+      async () => { // заставка берёт погоду из сохранённого прогноза, свет — по восходу и закату
+        const O = WXCTX(65), { ctx, page } = await newPage(browser, makeRepo(files), { viewport: VP, splash: true, ...O }); await preset(ctx, HOME);
+        await page.goto(url + '?splash=0'); await page.waitForFunction(() => localStorage.getItem('kraken:wx'), null, { timeout: 8000 });
+        await page.goto(url); ok(await page.evaluate(() => window.SplashScene.info.kind) === 'pour', 'заставка при следующем открытии — с настоящим ливнем');
+        const L = await page.evaluate(() => { const d = Date.UTC(2026, 11, 21, 16), H = 3600e3, w = { at: d, sun: [[d + 6 * H, d + 18.5 * H]] }; return [5.2, 5.8, 9.5, 11, 16.6, 18.7, 19].map((h) => KrakenSky.light(d + h * H, w)).join(); });
+        ok(L === 'night,morning,morning,day,sunset,sunset,night', 'свет — по настоящему восходу и закату'); await ctx.close();
+      },
+    ].map((f) => f()));
   }
 
   // ---------- уведомления, цифра на иконке, без интернета ----------
@@ -514,8 +624,12 @@ async function layoutCheck(page, name, w) {
   for (const [name, w, h] of part('view') ? sizes : []) {
     for (const scheme of ['light', 'dark']) {
       const repo = makeRepo(files);
-      const { ctx, page } = await newPage(browser, repo, { viewport: { width: w, height: h }, colorScheme: scheme });
-      await login(page, url);
+      // за окном — разный свет и погода: по одной паре на вид
+      const [light, code] = { iphone15: scheme === 'light' ? ['morning', 1] : ['night', 95], ipadpro11: scheme === 'light' ? ['day', 63] : ['sunset', 2], 'ipadpro11-land': scheme === 'light' ? ['sunset', 0] : ['day', 3] }[name];
+      const { ctx, page } = await newPage(browser, repo, { viewport: { width: w, height: h }, colorScheme: scheme, scene: true, ...WXCTX(code) });
+      await ctx.addInitScript((p) => localStorage.setItem('kraken:place', JSON.stringify(p)), { lat: -8.65, lon: 115.2, at: Date.now() });
+      await login(page, url + '?light=' + light);
+      ok(await page.waitForSelector('.wxrow', { timeout: 8000 }).then(() => true, () => false), `${name} ${scheme}: погода — сразу после входа`);
       for (const t of ['today', 'diary', 'gallery', 'plant']) {
         await page.click(`[data-tab="${t}"]`);
         await page.waitForTimeout(t === 'today' ? 200 : 400);
@@ -523,8 +637,9 @@ async function layoutCheck(page, name, w) {
         for (let yy = 0; yy < await page.evaluate(() => document.body.scrollHeight); yy += h / 2) { await page.evaluate((v) => window.scrollTo(0, v), yy); await page.waitForTimeout(60); }
         await page.waitForFunction(() => [...document.querySelectorAll('main [data-img] img')].every((i) => i.classList.contains('on')), null, { timeout: 15000 }).catch(() => {});
         ok(await page.evaluate(() => [...document.querySelectorAll('main [data-img] img')].every((i) => i.classList.contains('on'))), `${name} ${scheme} ${t}: все фото загрузились`);
+        if (t === 'today' || t === 'plant') ok(await page.waitForFunction(() => document.querySelector('[data-win] img.on'), null, { timeout: 30000 }).then(() => true, () => false), `${name} ${scheme} ${t}: окно с Кракеном нарисовано`);
         await page.evaluate(() => window.scrollTo(0, 0));
-        await page.waitForTimeout(200);
+        await page.waitForTimeout(700);
         await layoutCheck(page, `${name} ${scheme} ${t}`, w);
         await page.screenshot({ path: path.join(WORK, `${name}-${scheme}-${t}.png`), fullPage: true });
       }
