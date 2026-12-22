@@ -1,82 +1,52 @@
-// Рисует алоэ в плетёной корзинке: значки приложения (PNG) и рисунок для вкладки «Кракен» в index.html.
-// Запуск: node tools/icons.js   (нужен Playwright)
-// Пишет: apple-touch-icon.png (180), icon-192.png, icon-512.png, icon-maskable-512.png
-// и вставляет SVG в index.html между <!--ALOE--> и <!--/ALOE-->.
+// Рисует значок приложения: Кракен щупальцами вырывается из земли ночью (решение владельца от 22.12.2026).
+// Это кадр той же сцены, что в заставке (KrakenScene из index.html): листья толще, фон мягче и без рамы — чтобы читалось в 60 px.
+// Запуск: node tools/icons.js   (нужен Playwright, около 20 секунд)
+// Пишет: touch-icon.png (180, iPhone и iPad), icon-192.png, icon-512.png, icon-maskable-512.png (с полями под круглую маску).
+// Меняется значок — поднять номер в CACHE (sw.js) и дать touch-icon.png новое имя: Safari может отдать старый из сохранённой копии.
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
+const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..');
 
-// один лист: из точки (0,0) вверх на длину L, ширина у основания 2·bw, лёгкий изгиб bend
-function leaf(L, bw, bend, fill, spot) {
-  const tipX = bend * L;
-  const d = `M ${-bw} 0 C ${-bw * 1.05} ${-L * 0.35}, ${tipX - bw * 0.35} ${-L * 0.75}, ${tipX} ${-L} `
-    + `C ${tipX + bw * 0.3} ${-L * 0.72}, ${bw * 1.1} ${-L * 0.38}, ${bw} 0 Z`;
-  let spots = '';
-  for (let i = 1; i <= 5; i++) {
-    const t = 0.16 + i * 0.12;
-    const x = tipX * t * t + (i % 2 ? -1 : 1) * bw * 0.28 * (1 - t);
-    spots += `<ellipse cx="${x.toFixed(1)}" cy="${(-L * t).toFixed(1)}" rx="${(bw * 0.13 * (1.1 - t)).toFixed(1)}" ry="${(bw * 0.07 * (1.1 - t) + 1.2).toFixed(1)}" fill="${spot}"/>`;
-  }
-  // светлая середина листа
-  const mid = `<path d="M 0 0 C ${-bw * 0.1} ${-L * 0.4}, ${tipX * 0.6} ${-L * 0.8}, ${tipX} ${-L}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="${(bw * 0.35).toFixed(1)}" stroke-linecap="round"/>`;
-  return `<path d="${d}" fill="${fill}"/>${mid}${spots}`;
-}
+let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+// правки сцены только для значка; строки в index.html изменились — здесь будет понятная ошибка
+const put = (a, b) => { if (html.split(a).length !== 2) throw new Error('в index.html не нашлось (или несколько раз): ' + a); html = html.replace(a, () => b); };
+put('if (STILL) { frame(11200); return; }', 'if (STILL) { frame(STILL.ms); return; }');                          // миг сцены
+put('const LK = Object.assign({}, LOOK[mode]);', 'const LK = Object.assign({}, LOOK[mode], STILL.lk);');          // свет ярче
+put('  const WET = 3, DROP', '  LEAF.forEach((l) => { l.w *= STILL.fat; });\n  const WET = 3, DROP');             // листья толще
+put('float cloth(float x){ return max', 'float cloth(float x){ return 0. * max');                                // без занавесок
+put('return o * (1. - band(x - 2.2, .75, b)) * (1. - band(q.y - 31., .6, b)); }', 'return 1.; }');              // без рамы
+put('c = mix(pl, fw, fo); c = mix(c, st, op);', 'c = st;');
+put('wet > .5 ? 1. + .15 * wet : .85), wrap', '2.6), wrap');                                                     // фон не в фокусе
 
-function aloeSvg({ bg = true, size = 512 } = {}) {
-  const leaves = [
-    // угол (градусы от вертикали), длина, полуширина, изгиб, цвет — сначала дальние
-    [-24, 230, 21, -0.05, '#2e7a43'], [22, 222, 21, 0.06, '#2e7a43'], [3, 262, 22, 0.02, '#357f47'],
-    [-58, 205, 22, -0.12, '#3c8d50'], [60, 200, 22, 0.12, '#3c8d50'],
-    [-38, 215, 23, -0.08, '#46985a'], [40, 210, 23, 0.08, '#46985a'],
-    [-12, 180, 20, -0.03, '#56a868'], [14, 170, 19, 0.04, '#56a868'],
-  ];
-  const lv = leaves.map(([a, L, bw, b, c]) => `<g transform="translate(256 352) rotate(${a})">${leaf(L, bw, b, c, 'rgba(220,240,200,.55)')}</g>`).join('');
-  // корзинка: трапеция и плетение
-  const top = 340, bot = 468, tl = 150, tr = 362, bl = 172, br = 340;
-  let weave = '';
-  for (let i = 0; i < 6; i++) {
-    const y = top + 10 + i * 20;
-    const k = (y - top) / (bot - top);
-    const xl = tl + (bl - tl) * k, xr = tr + (br - tr) * k;
-    weave += `<path d="M ${xl.toFixed(1)} ${y} Q 256 ${y + 7} ${xr.toFixed(1)} ${y}" fill="none" stroke="${i % 2 ? '#c9a46d' : '#b8915a'}" stroke-width="9" stroke-linecap="round"/>`;
-  }
-  for (let i = 1; i < 8; i++) {
-    const xt = tl + (tr - tl) * i / 8, xb = bl + (br - bl) * i / 8;
-    weave += `<path d="M ${xt.toFixed(1)} ${top + 6} L ${xb.toFixed(1)} ${bot - 4}" stroke="rgba(120,85,40,.28)" stroke-width="5"/>`;
-  }
-  const basket = `<path d="M ${tl} ${top} L ${tr} ${top} L ${br} ${bot} Q 256 ${bot + 10} ${bl} ${bot} Z" fill="#dcbd8c"/>${weave}`
-    + `<path d="M ${tl - 6} ${top} Q 256 ${top + 16} ${tr + 6} ${top}" fill="none" stroke="#a9824f" stroke-width="12" stroke-linecap="round"/>`;
-  const back = bg
-    ? '<defs><linearGradient id="kbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf7ee"/><stop offset="1" stop-color="#c7e8d2"/></linearGradient></defs><rect width="512" height="512" fill="url(#kbg)"/>'
-      + '<ellipse cx="256" cy="476" rx="150" ry="16" fill="rgba(40,90,55,.13)"/>'
-    : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}">${back}${lv}${basket}</svg>`;
-}
+const N = 1024, SHOT = { w: N, h: N, dpr: 2, pitch: 16, ms: 3400, fat: 1.65, lk: { K: [2.5, 1.85, 1.1] } };
+const VIEW = { full: { k: 1.12, cx: 0.5, yb: 1.10 }, mask: { k: 0.90, cx: 0.5, yb: 0.98 } }; // k — рост Кракена, cx и yb — середина и низ корзинки (доли стороны)
+const OUT = [['touch-icon.png', 180, 'full'], ['icon-192.png', 192, 'full'], ['icon-512.png', 512, 'full'], ['icon-maskable-512.png', 512, 'mask']];
 
-module.exports = { aloeSvg };
-
-if (require.main === module) {
-  (async () => {
-    const { chromium } = require('playwright');
-    const browser = await chromium.launch();
+(async () => {
+  const server = http.createServer((q, r) => { r.setHeader('Content-Type', 'text/html; charset=utf-8'); r.end(html); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  try {
     const page = await browser.newPage();
-    const shot = async (file, px, svg) => {
-      await page.setViewportSize({ width: px, height: px });
-      await page.setContent(`<html><body style="margin:0">${svg.replace('width="512" height="512"', `width="${px}" height="${px}"`)}</body></html>`);
-      await page.screenshot({ path: path.join(ROOT, file), clip: { x: 0, y: 0, width: px, height: px } });
-      console.log(file);
-    };
-    await shot('apple-touch-icon.png', 180, aloeSvg());
-    await shot('icon-192.png', 192, aloeSvg());
-    await shot('icon-512.png', 512, aloeSvg());
-    // для «маскируемого» значка рисунок чуть меньше: края могут обрезать
-    await shot('icon-maskable-512.png', 512, aloeSvg().replace('</defs>', '</defs>').replace(/(<\/defs><rect[^>]*>)/, '$1<g transform="translate(51 51) scale(.8)">').replace('</svg>', '</g></svg>'));
-    await browser.close();
-
-    const idx = path.join(ROOT, 'index.html');
-    const html = fs.readFileSync(idx, 'utf8');
-    const art = aloeSvg({ bg: false }).replace(/ width="512" height="512"/, ' class="aloe" aria-hidden="true"');
-    const next = html.replace(/<!--ALOE-->[\s\S]*?<!--\/ALOE-->/, `<!--ALOE-->${art}<!--/ALOE-->`);
-    if (next !== html) { fs.writeFileSync(idx, next); console.log('index.html: рисунок обновлён'); }
-  })().catch((e) => { console.error(e); process.exit(1); });
-}
+    await page.addInitScript(() => { window.__noSplash = true; });
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    for (const view of Object.keys(VIEW)) {
+      const v = VIEW[view], still = { ...SHOT, k: v.k * N / 37.5, cx: v.cx * N, yb: v.yb * N }, sizes = OUT.filter((o) => o[2] === view);
+      const png = await page.evaluate(async ([still, sizes]) => {
+        const blob = await new Promise((res) => window.KrakenScene({ light: 'night', kind: 'clear', still, done: res }));
+        if (!blob) throw new Error('сцена не нарисовалась');
+        const res = [];
+        for (const s of sizes) {
+          let im = await createImageBitmap(blob);
+          for (let w = im.width / 2; w > s * 1.5; w /= 2) im = await createImageBitmap(im, { resizeWidth: w, resizeHeight: w, resizeQuality: 'high' }); // уменьшаем по шагам — без ряби
+          const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d', { alpha: false });
+          x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, s, s); res.push(c.toDataURL('image/png').split(',')[1]);
+        }
+        return res;
+      }, [still, sizes.map((o) => o[1])]);
+      sizes.forEach((o, i) => { const b = Buffer.from(png[i], 'base64'); fs.writeFileSync(path.join(ROOT, o[0]), b); console.log(`${o[0]} — ${o[1]}×${o[1]}, ${Math.round(b.length / 1024)} КБ`); });
+    }
+  } finally { await browser.close(); server.close(); }
+})().catch((e) => { console.error(String(e.message || e)); process.exit(1); });

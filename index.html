@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-22·5e2fa7ec">
+<meta name="app-build" content="2026-12-22·bcb5eb54">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5ebdc" media="(prefers-color-scheme: light)">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Kraken">
 <meta name="format-detection" content="telephone=no">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kraken</title>
@@ -1996,11 +1996,12 @@ window.Splash = (() => {
     });
     return { at: Date.now(), cur: { t: r1(C.temperature_2m), hum: C.relative_humidity_2m, mm: r1(C.precipitation), code: C.weather_code }, h0: H.time[0], h, days, sun: D.sunrise.map((x, i) => [x * 1000, D.sunset[i] * 1000]) };
   }
-  let wxBusy = false;
+  let wxBusy = null;       // идёт запрос; второй срочный (место сменилось) ждёт первый и идёт следом
   async function wxFetch(force) {
     const pl = store.get('place', null), w = KrakenSky.read();
-    if (!pl || wxBusy || (!force && w && Date.now() - w.at < 1200000)) { wxSend(); return false; }
-    wxBusy = true; let good = false;
+    if (wxBusy) { if (!force) return false; await wxBusy; return wxFetch(true); }
+    if (!pl || (!force && w && Date.now() - w.at < 1200000)) { wxSend(); return false; }
+    let good = false, free; wxBusy = new Promise((r) => { free = r; });
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
     try {
       const q = { latitude: pl.lat, longitude: pl.lon, current: 'temperature_2m,relative_humidity_2m,precipitation,weather_code', hourly: 'temperature_2m,relative_humidity_2m,precipitation,weather_code', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunshine_duration,sunrise,sunset', past_days: 7, forecast_days: 3, timezone: TZ, timeformat: 'unixtime' };
@@ -2008,7 +2009,7 @@ window.Splash = (() => {
       if (!r.ok) throw new Error('wx ' + r.status);
       store.set('wx', wxPack(await r.json())); good = true;
     } catch (e) { /* нет связи — остаётся прежний прогноз */ }
-    clearTimeout(tm); wxBusy = false;
+    clearTimeout(tm); wxBusy = null; free();
     if (good) { render(); winTick(); wxSend(); }
     return good;
   }

@@ -33,7 +33,7 @@ fs.mkdirSync(SITE, { recursive: true });
 const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const put = (build) => {
   fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build));
-  for (const f of ['manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'sw.js']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
+  for (const f of ['manifest.webmanifest', 'touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'sw.js']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
 };
 const TYPES = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
@@ -186,7 +186,7 @@ async function newPage(browser, repo, opts) {
   if (hold) await ctx.addInitScript(() => { let f = null; Object.defineProperty(window, '__splashReady', { configurable: true, get: () => () => {}, set: (v) => { f = v; } }); window.__release = () => f && f(); });
   // окно на «Сегодня» рисует та же сцена — процессором это небыстро, поэтому только там, где его проверяем
   if (!scene) await ctx.addInitScript(() => { window.__noScene = true; });
-  await ctx.route('https://api.open-meteo.com/**', (r) => { if (!wx || wx.off) return r.abort('internetdisconnected'); wx.log.push(new URL(r.request().url())); return r.fulfill({ status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(wxAnswer(wx.code)) }); });
+  await ctx.route('https://api.open-meteo.com/**', async (r) => { if (!wx || wx.off) return r.abort('internetdisconnected'); wx.log.push(new URL(r.request().url())); if (wx.slow) await new Promise((x) => setTimeout(x, wx.slow)); return r.fulfill({ status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(wxAnswer(wx.code)) }); });
   await ctx.route('https://api.github.com/**', (r) => ghRoute(repo, r));
   if (pushLog) { await ctx.route(PUSH + '/**', (r) => pushRoute(pushLog, r)); await ctx.addInitScript(PUSH_STUB); }
   const page = await ctx.newPage();
@@ -529,9 +529,9 @@ async function layoutCheck(page, name, w) {
         await page.click('[data-tab="plant"]'); ok(/Службы геолокации/.test(await page.textContent('main')) && await page.isVisible('main [data-act="wx-on"]'), 'в настройках — как разрешить'); await ctx.close();
       },
       async () => { // уехали далеко: погода — где телефон, но в разбор не идёт
-        const repo = makeRepo(files), O = WXCTX(2); O.geolocation = { latitude: 1.35, longitude: 103.82 };
+        const repo = makeRepo(files), O = WXCTX(2); O.geolocation = { latitude: 1.35, longitude: 103.82 }; O.wx.slow = 900; // место сменится, пока грузится прогноз для старого
         const { ctx, page } = await newPage(browser, repo, { viewport: VP, ...O }); await preset(ctx, { ...HOME, at: Date.now() - 86400e3 });
-        await page.goto(url); await page.waitForFunction(() => (JSON.parse(localStorage.getItem('kraken:place')) || {}).away, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(700);
+        await page.goto(url); await page.waitForFunction(() => (JSON.parse(localStorage.getItem('kraken:place')) || {}).away, null, { timeout: 8000 }).catch(() => {}); await until(() => O.wx.log.length > 1); await page.waitForTimeout(1500);
         ok(await page.evaluate(() => JSON.parse(localStorage.getItem('kraken:place')).away === true) && O.wx.log.some((x) => x.searchParams.get('latitude') === '1.35'), 'переехали с разрешением — место обновилось само');
         const n = repo.puts.filter((x) => x === wj).length; await page.evaluate(() => { localStorage.removeItem('kraken:wxSent'); return window.__k.wxSend(); });
         ok(repo.puts.filter((x) => x === wj).length === n, 'далеко от дома — погода не Кракена, в сводку не пишется'); await ctx.close();
@@ -602,6 +602,9 @@ async function layoutCheck(page, name, w) {
     ok(!(await page.isVisible('main [data-act="push-on"]')), '«Не сейчас» — карточка скрыта');
 
     console.log('Без интернета:');
+    const need = eval(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/FILES = (\[[^\]]+\])/)[1]).slice(1), touch = await page.$eval('link[rel="apple-touch-icon"]', (l) => l.getAttribute('href'));
+    const px = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); return b.readUInt32BE(16) + '×' + b.readUInt32BE(20); };
+    ok(need.every((f) => fs.existsSync(path.join(ROOT, f))) && need.includes(touch) && px(touch) === '180×180' && px('icon-192.png') === '192×192' && px('icon-512.png') === '512×512', 'значки на месте и нужного размера, есть в офлайн-копии');
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 }).catch(() => {});
