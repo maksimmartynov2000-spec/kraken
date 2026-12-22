@@ -18,7 +18,7 @@
 | Файл | Зачем |
 |---|---|
 | `index.html` | Приложение. В начале — метка версии `<meta name="app-build">`. |
-| `manifest.webmanifest`, `*.png` | Значки и описание для экрана «Домой». Рисует `node tools/icons.js`. |
+| `manifest.webmanifest`, `*.png` | Значки и описание для экрана «Домой». Значок — кадр заставки, рисует `node tools/icons.js`. |
 | `sw.js` | Открытие без интернета, приём уведомлений, цифра на значке. |
 | `push/` | Сервер уведомлений (Cloudflare Worker `kraken-push`): раз в 10 минут смотрит в `kraken-data` и шлёт уведомления. Тест — `node push/test.mjs`. |
 | `tools/stamp.py` | Метка версии: `python3 tools/stamp.py` перед каждым коммитом. |
