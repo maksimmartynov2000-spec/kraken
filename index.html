@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-22·bcb5eb54">
+<meta name="app-build" content="2026-12-22·9413e711">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5ebdc" media="(prefers-color-scheme: light)">
@@ -776,30 +776,37 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
   }
 
   // ===== листья =====
-  // az — куда растёт (0 — вправо, 90 — на нас, −90 — к окну), r — от середины, L — длина, w — полуширина, a0 и a1 — наклон у основания и прибавка к кончику, t — когда вырывается, y — молодой (светлее), s — в какую сторону закручен кончик
+  // az — куда растёт (0 — вправо, 90 — на нас, −90 — к окну), r — от середины, L — длина, w — полуширина, a0 и a1 — наклон у основания и прибавка к кончику, t — когда вырывается, y — молодой (светлее), c и tw — изгиб вбок и поворот готового листа
+  // пока щупальце: s — завиток кончика (знак — в какую сторону), q и b — наклон от середины и вбок, wv и sw — размах волны и качания, ph и sf — их сдвиг по времени
+  // Числа подобраны вместе, чтобы листья ни в один миг не проходили друг сквозь друга, сквозь корзинку и землю (просвет — от 1 мм у земли до 4 мм выше обода).
+  // Меняете одно — запустите `node tools/check.js part=splash`: проверка «листья не проходят друг сквозь друга» скажет, кто, где и когда столкнулся.
   const LEAF = [
-    { az: -118, r: 1.5, L: 24.5, w: 1.75, a0: 5, a1: 3, t: 1.75, y: 0.10, s: 1 }, { az: 174, r: 2.6, L: 16.0, w: 1.62, a0: 43, a1: 36, t: 2.10, y: 0.05, s: 1 },
-    { az: -28, r: 2.0, L: 23.5, w: 1.75, a0: 19, a1: 15, t: 2.35, y: 0.08, s: -1 }, { az: -16, r: 2.8, L: 17.5, w: 1.75, a0: 44, a1: 30, t: 2.60, y: 0.04, s: 1 },
-    { az: -158, r: 2.0, L: 20.0, w: 1.70, a0: 25, a1: 10, t: 2.80, y: 0.08, s: -1 }, { az: 128, r: 2.5, L: 14.0, w: 1.60, a0: 40, a1: 42, t: 3.02, y: 0.10, s: 1 },
-    { az: 48, r: 2.4, L: 14.5, w: 1.60, a0: 34, a1: 34, t: 3.20, y: 0.14, s: 1 }, { az: -70, r: 1.0, L: 18.0, w: 1.45, a0: 11, a1: 6, t: 3.36, y: 0.30, s: -1 },
-    { az: 160, r: 0.9, L: 12.5, w: 1.25, a0: 13, a1: 8, t: 3.52, y: 0.45, s: 1 }, { az: 62, r: 0.7, L: 9.0, w: 1.15, a0: 12, a1: 6, t: 3.72, y: 0.85, s: 1 },
+    { az: -120.9, r: 1.84, L: 24.4, w: 1.71, a0: 14.5, a1: 9.7, t: 1.75, y: 0.1, s: -0.94, q: 0.136, b: 0.027, wv: 1.01, sw: 1.09, ph: -5.03, sf: 3.22, c: 0.126, tw: 0.24 },
+    { az: 169.2, r: 2.71, L: 16.7, w: 1.55, a0: 43.8, a1: 34.4, t: 2.1, y: 0.05, s: -1.08, q: 0.384, b: -0.008, wv: 1.02, sw: 1.21, ph: 4.13, sf: 3.21, c: -0.161, tw: -0.3 },
+    { az: -37.3, r: 1.73, L: 23.6, w: 1.75, a0: 21, a1: 17.2, t: 2.35, y: 0.08, s: -0.86, q: 0.286, b: 0.022, wv: 1.15, sw: 0.87, ph: 7.11, sf: 2.58, c: 0.124, tw: 0.35 },
+    { az: -18.3, r: 3.96, L: 17.5, w: 1.73, a0: 44.6, a1: 28.3, t: 2.6, y: 0.04, s: 0.87, q: 0.471, b: -0.006, wv: 1.04, sw: 0.96, ph: 7.86, sf: 3.59, c: 0.128, tw: 0.29 },
+    { az: -148.3, r: 3.92, L: 20.1, w: 1.67, a0: 24.4, a1: 8.7, t: 2.8, y: 0.08, s: 1.03, q: 0.321, b: 0.002, wv: 1.02, sw: 1.25, ph: 2.22, sf: 1.34, c: -0.146, tw: -0.23 },
+    { az: 118.7, r: 2.58, L: 14, w: 1.6, a0: 38.8, a1: 43.1, t: 3.02, y: 0.1, s: -0.88, q: 0.415, b: -0.02, wv: 1.15, sw: 0.98, ph: 8.87, sf: 4.53, c: 0.199, tw: 0.42 },
+    { az: 47.3, r: 2.33, L: 14.5, w: 1.6, a0: 35.6, a1: 34.5, t: 3.2, y: 0.14, s: 0.87, q: 0.333, b: -0.028, wv: 1.04, sw: 1.17, ph: 8.12, sf: 3.76, c: -0.218, tw: -0.41 },
+    { az: -84.6, r: 0.46, L: 18.6, w: 1.44, a0: 10.3, a1: 2, t: 3.36, y: 0.3, s: -1.04, q: 0.107, b: 0.019, wv: 0.92, sw: 0.9, ph: 16.19, sf: 1.87, c: 0.014, tw: 0.26 },
+    { az: 154.7, r: 1.17, L: 12.8, w: 1.26, a0: 16.7, a1: 6.9, t: 3.52, y: 0.45, s: 0.9, q: 0.217, b: 0.003, wv: 0.92, sw: 1.17, ph: 17.58, sf: 3.96, c: 0.101, tw: 0.32 },
+    { az: 59.1, r: 0.73, L: 9.6, w: 1.14, a0: 14.9, a1: 4.7, t: 3.72, y: 0.85, s: -0.76, q: 0.358, b: 0.001, wv: 1.01, sw: 1.15, ph: 18.69, sf: 4.9, c: 0.108, tw: -0.04 },
   ];
   const WET = 3, DROP = { m: 0.44, fall: 6.35, hit: 6.72, slide: 7.0, end: 8.7 }; // капля: на какой лист, когда
   const SOIL_Y = 10.35;
-  const SIDE = [.10, -.15, .13, .12, -.12, .22, -.20, -.08, .14, .06], TURN = [.28, -.30, .35, .26, -.30, .42, -.40, .22, .25, -.15];
-  LEAF.forEach((l, i) => { const a = l.az * RAD; Object.assign(l, { c: SIDE[i], tw: TURN[i], ex: Math.cos(a), ez: Math.sin(a), P: new Float32Array(SEG * 4), N: new Float32Array(SEG * 4), ph: i * 1.7 + 0.4 }); l.x = l.ex * l.r; l.z = l.ez * l.r; });
+  LEAF.forEach((l) => { const a = l.az * RAD; Object.assign(l, { ex: Math.cos(a), ez: Math.sin(a), P: new Float32Array(SEG * 4), N: new Float32Array(SEG * 4) }); l.x = l.ex * l.r; l.z = l.ez * l.r; });
   const spring = (t, w, z) => { if (t <= 0) return 0; const q = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * t) * (Math.cos(q * t) + z * w / q * Math.sin(q * t)); };
   const shake = (t) => { let s = 0; for (const [t0, a] of [[0.95, 0.10], [1.32, 0.17], [1.75, 0.30], [2.10, 0.16], [2.35, 0.15], [2.6, 0.13], [2.8, 0.12], [3.02, 0.10], [3.2, 0.08]]) { const d = t - t0; if (d > 0 && d < 1.2) s += a * Math.exp(-d * 7) * Math.sin(d * 44 + t0 * 20); } return s; };
   function pose(l, t, sk) {
     const d = t - l.t, q0 = Math.max(d - 0.14, 0), g = d < 0 ? 0 : 0.055 * ss(0, 0.26, d) + 0.945 * (1 - Math.pow(1 - clamp((q0 < 0.2 ? q0 * q0 / 0.4 : q0 - 0.1) / 1.5, 0, 1), 2.6)) /* рывок из земли, но с разгоном */, set = spring(d - 1.25, 4.6, 0.52), sm = clamp(set, 0, 1);
     const calm = 1 - ss(1.1, 2.7, d), curl = 6.4 * Math.exp(-Math.max(d - 0.15, 0) * 1.45) * (1 - ss(1.5, 2.8, d)) * ss(0.16, 0.62, g) * l.s, /* сначала острый росток, потом завиток */ st = ss(1.35, 2.5, d), reach = ss(0.9, 1.5, d) * (1 - ss(1.7, 2.9, d)) * 0.55;
     let hit = 0; if (l === LEAF[WET]) { const q = t - DROP.hit; if (q > 0) hit = 0.17 * Math.exp(-q * 2.5) * Math.sin(q * 10.5); const e = t - DROP.slide; if (e > 0) hit += 0; }
-    const P = l.P, N = l.N, L0 = l.L, step = L0 / (SEG - 1), a0 = l.a0 * RAD, a1 = l.a1 * RAD; let x = l.x, y = SOIL_Y, z = l.z, first = true;
+    const P = l.P, N = l.N, L0 = l.L, step = L0 / (SEG - 1), a0 = l.a0 * RAD, a1 = l.a1 * RAD, deep = 1.1 * ss(0.3, 1, g); let x = l.x, y = SOIL_Y, z = l.z, first = true;
     for (let i = 0; i < SEG; i++) { // i — от основания к кончику; a — сколько вышло из земли до этой точки
-      const u = i / (SEG - 1), a = (g - 1 + u) * L0, v = Math.max(a, 0) / L0, m = 1 - u, k = i * 4;
+      const u = i / (SEG - 1), a = (g - 1 + u) * L0 - deep, v = Math.max(a, 0) / L0, m = 1 - u, k = i * 4;
       const rest = a0 + a1 * Math.pow(u, 1.5) + hit * Math.pow(u, 1.4) + 0.05 * Math.sin(u * 5.2 + l.ph);
       const tip = Math.max(0, 1 - m / 0.62), wave = (0.62 * Math.sin(d * 6.2 - v * 5.6 + l.ph) + 0.22 * Math.sin(d * 10.3 - v * 8.5 + l.ph * 2)) * Math.min(1, v * 2.2) * calm * (0.5 + 0.8 * v);
-      const tent = a0 * 0.45 + 0.10 + wave + curl * tip * tip * 0.8, psi = mix(tent, rest, set), chi = (0.55 * Math.sin(d * 5.1 - v * 4.8 + l.ph * 3) * Math.min(1, v * 2)) * calm + l.c * u * u * set;
+      const tent = l.q + l.wv * wave + curl * tip * tip * 0.8, psi = mix(tent, rest, set), chi = (0.55 * l.sw * Math.sin(d * 5.1 - v * 4.8 + l.sf) + l.b * (1 - sm)) * Math.min(1, v * 2) * calm + l.c * u * u * set;
       let c = Math.cos(psi), s = Math.sin(psi), dx = s * l.ex - chi * l.ez, dy = c, dz = s * l.ez + chi * l.ex; const b = reach * v * 1.2; dx += LK.L[0] * b; dy += LK.L[1] * b * 0.5; dz -= Math.abs(LK.L[2]) * b * 0.8; let q = Math.hypot(dx, dy, dz) || 1; dx /= q; dy /= q; dz /= q;
       if (a <= 0) { P[k] = l.x + sk * 0.85; P[k + 1] = SOIL_Y + Math.max(a, -2.6); P[k + 2] = l.z; }
       else { const h = first ? a : step; first = false; x += dx * h; y += dy * h; z += dz * h; P[k] = x + sk * y / 11; P[k + 1] = y; P[k + 2] = z; }

@@ -23,3 +23,4 @@
 | `push/` | Сервер уведомлений (Cloudflare Worker `kraken-push`): раз в 10 минут смотрит в `kraken-data` и шлёт уведомления. Тест — `node push/test.mjs`. |
 | `tools/stamp.py` | Метка версии: `python3 tools/stamp.py` перед каждым коммитом. |
 | `tools/check.js` | Проверка: `node tools/check.js` (Playwright; GitHub, погода и геопозиция подменяются). Скриншоты — в `.work/`. |
+| `tools/leaves.js` | Часть проверки: не проходят ли листья в заставке друг сквозь друга, сквозь корзинку и землю. |
