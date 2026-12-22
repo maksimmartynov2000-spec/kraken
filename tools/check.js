@@ -418,12 +418,14 @@ async function layoutCheck(page, name, w) {
           cpu = (performance.now() - cpu) / 601; const k = X.S.k; let jerk = 0, vmax = 0, calm = 0, bend = 0;
           for (let f = 2; f <= 600; f++) X.LEAF.forEach((l, i) => { for (const s of [6, 12, 18, 24]) { const q = s * 4, A = H[f - 2][i], B = H[f - 1][i], C = H[f][i]; if (A[q + 3] <= 0) continue; const v = [0, 1, 2].map((d) => (C[q + d] - B[q + d]) * k), u = [0, 1, 2].map((d) => (B[q + d] - A[q + d]) * k), sp = Math.hypot(...v); vmax = Math.max(vmax, sp); jerk = Math.max(jerk, Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2])); if (f > 540) calm = Math.max(calm, sp); } });
           const tip = (f, i) => H[f][i].slice(96, 99); for (let i = 0; i < X.LEAF.length; i++) { const a = tip(Math.round((X.LEAF[i].t + 1.2) * 60), i), b = tip(600, i); bend = Math.max(bend, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
+          const turn = X.LEAF.map((l, i) => { let max = 0; for (let f = Math.round((l.t + 0.4) * 60); f < (l.t + 1.3) * 60; f++) { const P = H[f][i]; let sum = 0, u = null; for (let s = 1; s < 25; s++) { if (P[s * 4 - 1] <= 0) continue; const v = [0, 1, 2].map((e) => P[s * 4 + e] - P[s * 4 - 4 + e]), n = Math.hypot(...v) || 1, w = v.map((e) => e / n); if (u) sum += Math.acos(Math.min(1, u[0] * w[0] + u[1] * w[1] + u[2] * w[2])); u = w; } max = Math.max(max, sum); } return max / Math.PI * 180; }); // на сколько градусов закручен кончик
           const first = X.LEAF.map((l, i) => out.findIndex((g) => g[i] > 0.1) / 60);
-          return { err, cpu, worst, jerk, vmax, calm, bend, first, start: out[90].every((g) => g === 0), end: out[600].every((g) => g > 0.999), n: document.querySelectorAll('#splash canvas').length };
+          return { err, cpu, worst, jerk, vmax, calm, bend, turn, first, start: out[90].every((g) => g === 0), end: out[600].every((g) => g > 0.999), n: document.querySelectorAll('#splash canvas').length };
         });
         ok(m.err === 0 && m.n === 1, 'вся картина — на одном холсте, видеочип рисует без ошибок');
         ok(m.start && m.end && m.first.every((t, i) => !i || t > m.first[i - 1]), 'сначала дрожит земля, потом листья вырываются по очереди (' + m.first.map((t) => t.toFixed(1)).join(', ') + ' с)');
         ok(m.bend > 3 && m.vmax > 4 && m.vmax < 14, 'листья гнутся щупальцами и распрямляются в розетку');
+        ok(m.turn.every((a) => a > 150) && m.turn.filter((a) => a > 300).length >= 5, 'в начале кончики закручены кольцом (' + m.turn.map((a) => Math.round(a) + '°').join(', ') + ')');
         ok(m.jerk < 5, `движение без рывков (${m.jerk.toFixed(1)} px за кадр)`);
         ok(m.calm < 0.15, `под конец Кракен стоит спокойно (${m.calm.toFixed(2)})`);
         ok(m.cpu < 3, `расчёт кадра — ${m.cpu.toFixed(2)} мс, худший ${m.worst.toFixed(1)}`);
