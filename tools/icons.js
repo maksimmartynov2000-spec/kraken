@@ -14,12 +14,16 @@ let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const put = (a, b) => { if (html.split(a).length !== 2) throw new Error('в index.html не нашлось (или несколько раз): ' + a); html = html.replace(a, () => b); };
 put('if (STILL) { frame(11200); return; }', 'if (STILL) { frame(STILL.ms); return; }');                          // миг сцены
 put('const LK = Object.assign({}, LOOK[mode]);', 'const LK = Object.assign({}, LOOK[mode], STILL.lk);');          // свет ярче
-// поза на значке — своя, та, что выбрал владелец (в заставке движение с тех пор другое): az, r, L, w, a0, a1, y, s, c, tw
+// поза и завиток на значке — свои, те, что выбрал владелец (в заставке движение с тех пор другое): az, r, L, w, a0, a1, y, s, c, tw
 const POSE = [
   [-118, 1.5, 24.5, 1.75, 5, 3, 0.10, 1, 0.10, 0.28], [174, 2.6, 16.0, 1.62, 43, 36, 0.05, 1, -0.15, -0.30], [-28, 2.0, 23.5, 1.75, 19, 15, 0.08, -1, 0.13, 0.35], [-16, 2.8, 17.5, 1.75, 44, 30, 0.04, 1, 0.12, 0.26], [-158, 2.0, 20.0, 1.70, 25, 10, 0.08, -1, -0.12, -0.30],
   [128, 2.5, 14.0, 1.60, 40, 42, 0.10, 1, 0.22, 0.42], [48, 2.4, 14.5, 1.60, 34, 34, 0.14, 1, -0.20, -0.40], [-70, 1.0, 18.0, 1.45, 11, 6, 0.30, -1, -0.08, 0.22], [160, 0.9, 12.5, 1.25, 13, 8, 0.45, 1, 0.14, 0.25], [62, 0.7, 9.0, 1.15, 12, 6, 0.85, 1, 0.06, -0.15],
-].map(([az, r, L, w, a0, a1, y, s, c, tw], i) => ({ az, r, L, w, a0, a1, y, s, c, tw, q: a0 * Math.PI / 180 * 0.45 + 0.10, b: 0, wv: 1, sw: 1, ph: i * 1.7 + 0.4, sf: (i * 1.7 + 0.4) * 3 }));
+].map(([az, r, L, w, a0, a1, y, s, c, tw], i) => ({ az, cz: az, r, L, w, a0, a1, y, s, c, tw, q: a0 * Math.PI / 180 * 0.45 + 0.10, b: 0, wv: 1, sw: 1, ph: i * 1.7 + 0.4, sf: (i * 1.7 + 0.4) * 3 }));
 put('deep = 1.1 * ss(0.3, 1, g)', 'deep = 0');
+put('curl = 7.6 * ss(0.16, 0.74, d) * (1 - ss(0.72, 2.45, d)) * l.s', 'curl = 5.12 * Math.exp(-Math.max(d - 0.15, 0) * 1.45) * (1 - ss(1.5, 2.8, d)) * ss(0.16, 0.62, g) * (1 - set) * l.s');
+put('zone = clamp(9.5 / l.L, 0.36, 0.66)', 'zone = 0.62');
+put('set = spring(d - 1.35, 4.3, 0.56)', 'set = spring(d - 1.25, 4.6, 0.52)');
+put('reach = ss(1.0, 1.6, d) * (1 - ss(1.8, 3.0, d))', 'reach = ss(0.9, 1.5, d) * (1 - ss(1.7, 2.9, d))');
 put('  const WET = 3, DROP', '  LEAF.forEach((l, i) => { Object.assign(l, ' + JSON.stringify(POSE) + '[i]); l.w *= STILL.fat; });\n  const WET = 3, DROP'); // поза и листья толще
 put('float cloth(float x){ return max', 'float cloth(float x){ return 0. * max');                                // без занавесок
 put('return o * (1. - band(x - 2.2, .75, b)) * (1. - band(q.y - 31., .6, b)); }', 'return 1.; }');              // без рамы
