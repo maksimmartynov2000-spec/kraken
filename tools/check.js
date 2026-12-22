@@ -1,8 +1,9 @@
 // Проверка «Kraken»: вид на iPhone 15 и iPad Pro 11 (обе ориентации), светлая и тёмная тема,
 // вход по ключу, задания и отметки, фото (отправка и очередь без связи), пометки, вкладки, самообновление.
 // GitHub подменяется: запросы к api.github.com отвечает сама проверка (репозиторий в памяти).
-// Запуск: node tools/check.js            — всё
+// Запуск: node tools/check.js            — всё (три части идут одновременно)
 //         node tools/check.js quick      — только iPhone 15 и iPad Pro 11 стоя
+//         node tools/check.js part=splash — одна часть: app (работа приложения), view (вид), splash (заставка)
 //         node tools/check.js --data=../kraken-data  — вместо вымышленных данных взять папку (только для своих скриншотов)
 // Скриншоты — в .work/ (в git не попадают).
 const { chromium } = require('playwright');
@@ -16,8 +17,18 @@ const WORK = path.join(ROOT, '.work');
 fs.mkdirSync(WORK, { recursive: true });
 const QUICK = process.argv.includes('quick');
 const DATA = (process.argv.find((a) => a.startsWith('--data=')) || '').slice(7);
+const PART = (process.argv.find((a) => a.startsWith('part=')) || '').slice(5);
+const part = (p) => !PART || PART === p;
+if (!PART && !DATA) { // части — отдельными процессами: так быстрее, вывод — по порядку
+  const { spawn } = require('child_process');
+  Promise.all(['app', 'view', 'splash'].map((x) => new Promise((done) => {
+    let out = ''; const c = spawn(process.execPath, [__filename, 'part=' + x, ...process.argv.slice(2)], { stdio: ['ignore', 'pipe', 'pipe'] });
+    c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => done({ out, code }));
+  }))).then((r) => { r.forEach((x) => process.stdout.write(x.out)); const bad = r.filter((x) => x.code).length; console.log(bad ? '\nИТОГ: есть ошибки' : '\nИТОГ: всё прошло. Скриншоты — в .work/'); process.exit(bad ? 1 : 0); });
+  return;
+}
 
-const SITE = path.join(WORK, 'site');
+const SITE = path.join(WORK, 'site' + (PART && '-' + PART));
 fs.mkdirSync(SITE, { recursive: true });
 const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const put = (build) => {
@@ -192,15 +203,15 @@ async function layoutCheck(page, name, w) {
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); // видеочипа здесь нет — заставку рисует процессор
   put('2026-01-01·aaaaaaaa');
   const files = await fixture(browser);
   const y = balDate(-1), today = balDate(0);
   const dayFile = DATA ? null : `days/${y}.json`;
 
   // ---------- вход ----------
-  console.log('Вход по ключу:');
-  {
+  if (part('app')) {
+    console.log('Вход по ключу:');
     const repo = makeRepo(files);
     const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 } });
     await page.goto(url);
@@ -220,7 +231,7 @@ async function layoutCheck(page, name, w) {
   }
 
   // ---------- задания, заметка, фото, очередь ----------
-  if (!DATA) {
+  if (!DATA && part('app')) {
     console.log('Задания и отметки:');
     const repo = makeRepo(files);
     const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 } });
@@ -310,84 +321,139 @@ async function layoutCheck(page, name, w) {
   }
 
   // ---------- заставка ----------
-  if (!DATA) {
+  if (!DATA && part('splash')) {
     console.log('Заставка:');
-    const splashState = (page) => page.evaluate(() => { const e = document.getElementById('splash'); return e ? (e.classList.contains('out') ? 'out' : e.classList.contains('tap') ? 'tap' : 'on') : 'gone'; });
-    for (const scheme of ['light', 'dark']) {
-      const repo = makeRepo(files);
-      const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 }, colorScheme: scheme, splash: true });
-      await login(page, url);              // ключ сохранён — дальше обычный запуск
-      const t0 = Date.now();
-      await page.reload();
-      ok(await splashState(page) === 'on', `${scheme}: при запуске — заставка`);
-      const cover = await page.$eval('#splash', (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight, bg: getComputedStyle(e).backgroundImage }; });
-      ok(cover.top <= 0 && cover.bottom >= cover.h && /gradient/.test(cover.bg), `${scheme}: фон заставки до низа экрана`);
-      for (const ms of [400, 1300, 2300, 3300, 4600, 5600]) {
-        const wait = ms - (Date.now() - t0); if (wait > 0) await page.waitForTimeout(wait);
-        if (ms === 2300) ok(await splashState(page) === 'on', `${scheme}: до 3-й секунды «Коснитесь» нет`);
-        if (ms === 3300) ok(await splashState(page) === 'tap', `${scheme}: после 3-й секунды — «Коснитесь, чтобы начать»`);
-        await page.screenshot({ path: path.join(WORK, `splash-${scheme}-${String(ms).padStart(4, '0')}.png`) });
-      }
-      await page.waitForTimeout(Math.max(0, 6500 - (Date.now() - t0)));
-      ok(['out', 'gone'].includes(await splashState(page)), `${scheme}: через 6 секунд заставка ушла сама`);
-      await page.waitForTimeout(500);
-      ok(await splashState(page) === 'gone' && (await page.$$('.task')).length === 3, `${scheme}: дальше — приложение, задания на месте`);
-      ok(page.errs.length === 0, `${scheme}: без ошибок JS ` + page.errs.join('; '));
-      await ctx.close();
-    }
-    {
-      const repo = makeRepo(files);
-      const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 }, splash: true });
-      await login(page, url);
-      await page.reload();
-      await page.waitForTimeout(3400);
-      await page.click('#splash');
-      await page.waitForTimeout(450);
-      ok(await splashState(page) === 'gone', 'касание после 3-й секунды — сразу приложение');
-      await page.reload();
-      await page.waitForTimeout(1200);
-      await page.click('#splash').catch(() => {});
-      ok(await splashState(page) === 'on', 'касание до 3-й секунды заставку не закрывает');
-      await page.goto(url + '?v=x');
-      ok(await splashState(page) === 'gone', 'после самообновления (?v=) заставки нет');
-      ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; '));
-      await ctx.close();
-    }
-    {
-      const repo = makeRepo(files);
-      const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 }, splash: true, hold: true });
-      await page.goto(url);
-      await page.waitForTimeout(7000);
-      ok(await splashState(page) === 'on', 'загрузка не закончилась — заставка держится и после 6 секунд, без «Коснитесь»');
-      await page.evaluate(() => window.__release());
-      await page.waitForTimeout(300);
-      ok(['out', 'gone'].includes(await splashState(page)), 'загрузилось после 6 секунд — заставка уходит сразу');
-      await ctx.close();
-    }
-    {
-      const repo = makeRepo(files);
-      const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 }, splash: true, reducedMotion: 'reduce' });
-      await page.goto(url);
-      await page.waitForTimeout(150);
-      const fin = await page.evaluate(() => [...document.querySelectorAll('#splash .lf, #splash .pot, #splash .soil')].every((e) => getComputedStyle(e).opacity === '1' && getComputedStyle(e).transform === 'none'));
-      ok(fin, '«Уменьшение движения» — сразу последний кадр');
-      await page.screenshot({ path: path.join(WORK, 'splash-reduced.png') });
-      await ctx.close();
-    }
-    for (const [name, w, h] of [['ipadpro11', 834, 1194], ['ipadpro11-land', 1194, 834], ['iphone-land', 852, 393]]) {
-      const repo = makeRepo(files);
-      const { ctx, page } = await newPage(browser, repo, { viewport: { width: w, height: h }, splash: true, reducedMotion: 'reduce' });
-      await page.goto(url);
-      await page.waitForTimeout(3300);
-      const fit = await page.$eval('#splash', (e) => [...e.children].every((c) => { const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }));
-      ok(fit, `${name}: заставка целиком на экране`);
-      await page.screenshot({ path: path.join(WORK, `splash-${name}.png`) });
-      await ctx.close();
-    }
+    const VP = { width: 393, height: 852 };
+    // открыть с заставкой и сохранённым ключом; q — ?light=…&rain=…, nogpu — без рисования (замер расчётов), init — своя подмена до запуска
+    const start = async (o) => {
+      const repo = makeRepo(files), { q = '?light=day&rain=0', nogpu, init, ...opts } = o || {};
+      const P = await newPage(browser, repo, Object.assign({ viewport: VP, splash: true }, opts));
+      await P.ctx.addInitScript((t) => { if (!localStorage.getItem('kraken:token')) localStorage.setItem('kraken:token', JSON.stringify(t)); }, TOKEN);
+      if (nogpu) await P.ctx.addInitScript(() => { const g = WebGL2RenderingContext.prototype; for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced']) g[k] = () => {}; });
+      if (init) await P.ctx.addInitScript(init);
+      await P.page.goto(url + q);
+      P.repo = repo; P.born = () => P.page.waitForFunction(() => window.SplashScene && window.SplashScene.born, null, { timeout: 30000, polling: 20 });
+      P.at = (ms) => P.page.waitForFunction((v) => window.SplashScene.ms >= v, ms, { timeout: 60000, polling: 20 });
+      P.gone = async () => (await P.page.$('#splash:not(.out)')) === null;
+      return P;
+    };
+    const geom = (page) => page.evaluate(() => {
+      const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }, X = window.SplashScene, box = { l: 1e9, r: -1e9, t: 1e9, b: -1e9 };
+      const add = (p) => { const [x, y] = X.project(p); box.l = Math.min(box.l, x); box.r = Math.max(box.r, x); box.t = Math.min(box.t, y); box.b = Math.max(box.b, y); };
+      for (const l of X.LEAF) for (let i = 0; i < 25; i++) add([l.P[i * 4], l.P[i * 4 + 1], l.P[i * 4 + 2]]);
+      for (let a = 0; a < 6.3; a += 0.3) add([11 * Math.cos(a), 0, 11 * Math.sin(a)]);
+      const go = document.querySelector('.sp-go'), b = X.S.bar;
+      return { W: innerWidth, H: innerHeight, plant: box, name: r('.sp-name'), bar: { l: b[0], t: b[1], r: b[0] + b[2], b: b[1] + b[3] }, go: r('.sp-go'), goPx: parseFloat(getComputedStyle(go).fontSize), goOp: +getComputedStyle(go).opacity, cv: r('.sp-cv'), prog: X.bar };
+    });
+    const views = [['iphone15', 393, 852, 'morning', 0, 'light', 2], ['ipadpro11', 834, 1194, 'sunset', 0, 'light', 1], ['ipadpro11-land', 1194, 834, 'night', 0, 'dark', 1], ['iphone-land', 852, 393, 'day', 1, 'light', 1]];
+    const one = async ([name, w, h, light, rain, scheme, dpr]) => {
+      const P = await start({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: dpr, q: `?light=${light}&rain=${rain}` }), { page } = P;
+      await P.born();
+      const shot = async (ms, tag) => { await page.evaluate((v) => window.SplashScene.seek(v), ms); await page.screenshot({ path: path.join(WORK, `splash-${name}-${tag}.png`) }); };
+      await page.mouse.click(w / 2, h / 2); await page.waitForTimeout(80);
+      ok(!await P.gone() && (await geom(page)).goOp < 0.05, `${name}: до 5-й секунды «Коснитесь» не видно, касание не закрывает`);
+      await shot(3000, 'grow');
+      await shot(9900, 'end');
+      await page.waitForFunction(() => document.querySelector('#splash.can'), null, { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(100);
+      const over = await P.gone() ? null : await geom(page);
+      if (over) {
+        const g = over, side = w > h && h < 500, inside = [g.plant, g.name, g.go, g.bar].every((b) => b.l >= -0.5 && b.r <= g.W + 0.5 && b.t >= 0 && b.b <= g.H);
+        ok(inside && g.cv.b >= g.H && g.cv.r >= g.W, `${name}: Кракен и подписи целиком на экране`);
+        ok(g.name.b <= g.bar.t + 1 && g.bar.b <= g.go.t + 1 && (side ? g.name.l > g.plant.r : g.name.t > g.plant.b - 2), `${name}: подписи не перекрывают ни Кракена, ни друг друга`);
+        ok(g.goPx >= 16, `${name}: подсказка читаемая (${g.goPx.toFixed(0)} px)`);
+      } else ok(false, `${name}: заставка закрылась раньше времени`);
+      await P.ctx.close();
+      if (P.page.errs.length) ok(false, `${name}: ошибки JS ` + P.page.errs.join('; '));
+    };
+    await Promise.all(views.slice(0, 2).map(one)); if (!QUICK) await Promise.all(views.slice(2).map(one));
+
+    const jobs = [
+      async () => { // целиком, как у человека: сама закрывается, под ней — готовое приложение, а пока сцена движется — приложение не трогаем
+        const P = await start({ nogpu: true }), { page } = P;
+        await page.evaluate(() => { window.__long = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); });
+        await P.born(); const t0 = Date.now();
+        await page.evaluate(() => { window.__mut = 0; new MutationObserver((l) => { if (window.__splash) window.__mut += l.length; }).observe(document.querySelector('#main'), { childList: true, subtree: true, characterData: true }); });
+        await P.at(1500);
+        const before = await page.textContent('#main');
+        const d = P.repo.json(dayFile); d.tasks[0].title = 'НОВОЕ ЗАДАНИЕ ПОД ЗАСТАВКОЙ'; P.repo.files.set(dayFile, Buffer.from(JSON.stringify(d)));
+        await page.evaluate(() => window.__k.refresh(true));
+        await P.at(4700); ok(!await page.$('#splash.can'), 'до 5-й секунды касание не работает');
+        await P.at(5400); ok(!!await page.$('#splash.can'), 'с 5-й секунды — «Коснитесь, чтобы начать»');
+        await P.at(9500);
+        ok(await page.evaluate(() => window.__mut) === 0 && await page.textContent('#main') === before, 'пока сцена движется, приложение под ней не перерисовывается');
+        const long = await page.evaluate(() => window.__long.filter((x) => x[0] > window.SplashScene.born).map((x) => Math.round(x[1])));
+        ok(long.every((x) => x < 100), 'во время движения ничего не держит экран' + (long.length ? ' (' + long + ' мс)' : ''));
+        await page.waitForFunction(() => !document.querySelector('#splash'), null, { timeout: 6000 }).catch(() => {});
+        const dt = (Date.now() - t0) / 1000;
+        ok(!await page.$('#splash') && dt > 9.8 && dt < 14, `без касания заставка ушла сама через 10 секунд (${dt.toFixed(1)})`);
+        ok(/НОВОЕ ЗАДАНИЕ/.test(await page.textContent('#main')) && (await page.$$('.task')).length === 3, 'дальше — приложение, пришедшее за это время уже на экране');
+        ok(await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content).join()) === '#f2f2f7,#000000', 'полоска с часами — снова в цвет приложения');
+        ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; '));
+        await P.ctx.close();
+      },
+      async () => { // движение по кадрам
+        const P = await start(); await P.born();
+        const m = await P.page.evaluate(() => {
+          const X = window.SplashScene, gl = document.querySelector('.sp-cv').getContext('webgl2'); let err = 0;
+          for (const t of [0, 1500, 2600, 3400, 5000, 6700, 6800, 7600, 9900]) { X.seek(t); err = err || gl.getError(); }
+          for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced']) gl[k] = () => {};
+          const H = [], out = []; let cpu = performance.now(), worst = 0;
+          for (let f = 0; f <= 600; f++) { const a = performance.now(); X.seek(f * 1000 / 60); worst = Math.max(worst, performance.now() - a); H.push(X.LEAF.map((l) => [...l.P])); out.push(X.LEAF.map((l) => l.g)); }
+          cpu = (performance.now() - cpu) / 601; const k = X.S.k; let jerk = 0, vmax = 0, calm = 0, bend = 0;
+          for (let f = 2; f <= 600; f++) X.LEAF.forEach((l, i) => { for (const s of [6, 12, 18, 24]) { const q = s * 4, A = H[f - 2][i], B = H[f - 1][i], C = H[f][i]; if (A[q + 3] <= 0) continue; const v = [0, 1, 2].map((d) => (C[q + d] - B[q + d]) * k), u = [0, 1, 2].map((d) => (B[q + d] - A[q + d]) * k), sp = Math.hypot(...v); vmax = Math.max(vmax, sp); jerk = Math.max(jerk, Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2])); if (f > 540) calm = Math.max(calm, sp); } });
+          const tip = (f, i) => H[f][i].slice(96, 99); for (let i = 0; i < X.LEAF.length; i++) { const a = tip(Math.round((X.LEAF[i].t + 1.2) * 60), i), b = tip(600, i); bend = Math.max(bend, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
+          const first = X.LEAF.map((l, i) => out.findIndex((g) => g[i] > 0.1) / 60);
+          return { err, cpu, worst, jerk, vmax, calm, bend, first, start: out[90].every((g) => g === 0), end: out[600].every((g) => g > 0.999), n: document.querySelectorAll('#splash canvas').length };
+        });
+        ok(m.err === 0 && m.n === 1, 'вся картина — на одном холсте, видеочип рисует без ошибок');
+        ok(m.start && m.end && m.first.every((t, i) => !i || t > m.first[i - 1]), 'сначала дрожит земля, потом листья вырываются по очереди (' + m.first.map((t) => t.toFixed(1)).join(', ') + ' с)');
+        ok(m.bend > 3 && m.vmax > 4 && m.vmax < 14, 'листья гнутся щупальцами и распрямляются в розетку');
+        ok(m.jerk < 5, `движение без рывков (${m.jerk.toFixed(1)} px за кадр)`);
+        ok(m.calm < 0.15, `под конец Кракен стоит спокойно (${m.calm.toFixed(2)})`);
+        ok(m.cpu < 3, `расчёт кадра — ${m.cpu.toFixed(2)} мс, худший ${m.worst.toFixed(1)}`);
+        await P.ctx.close();
+      },
+      async () => { // повернули телефон
+        const P = await start({ nogpu: true }), { page } = P; await P.born(); await P.at(1200);
+        await page.setViewportSize({ width: 852, height: 393 }); await page.waitForFunction(() => window.SplashScene.S.W === 852, null, { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(200);
+        const g = await geom(page), s = await page.evaluate(() => ({ ms: window.SplashScene.ms, f: window.SplashScene.failed }));
+        ok(!s.f && s.ms > 1300 && s.ms < 5000 && g.name.l > g.W / 2 && g.go.b <= g.H, 'повернули телефон — сцена перестроилась и идёт с того же места');
+        await page.waitForFunction(() => document.querySelector('#splash.can'), null, { timeout: 20000 }); await page.mouse.click(200, 200); await page.waitForTimeout(700);
+        ok(await page.$('#splash') === null && (await page.$$('.task')).length === 3, 'касание после подсказки сразу открывает приложение');
+        await P.ctx.close();
+      },
+      async () => { // приложение ещё грузится
+        const P = await start({ nogpu: true, hold: true }), { page } = P; await P.born(); await P.at(10800);
+        const g = await page.evaluate(() => ({ can: !!document.querySelector('#splash.can'), bar: window.SplashScene.bar }));
+        ok(!await P.gone() && !g.can && g.bar > 0.88 && g.bar < 0.91, 'загрузка не закончилась — заставка держится, стебель ждёт на девяти десятых');
+        await page.evaluate(() => window.__release()); await page.waitForTimeout(400);
+        ok(await P.gone(), 'загрузилось — заставка уходит');
+        await P.ctx.close();
+      },
+      async () => { // сбои: приложение открывается всегда
+        const P = await start(); await P.born(); await P.page.evaluate(() => document.querySelector('.sp-cv').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await P.page.waitForTimeout(900);
+        ok(await P.page.$('#splash') === null && (await P.page.$$('.task')).length === 3, 'телефон отобрал видеопамять — сразу приложение, без чёрного экрана'); await P.ctx.close();
+        const A = await start({ init: () => { HTMLCanvasElement.prototype.getContext = () => null; } }); await A.page.waitForTimeout(900);
+        ok(await A.page.$('#splash') === null && await A.page.isVisible('#tabbar'), 'нет WebGL — приложение открывается сразу'); await A.ctx.close();
+        const B = await start({ init: () => { CanvasRenderingContext2D.prototype.quadraticCurveTo = () => { throw new Error('x'); }; } }); await B.page.waitForTimeout(1500);
+        ok(await B.page.$('#splash') === null && await B.page.isVisible('#tabbar'), 'сбой посреди подготовки — тоже сразу приложение'); await B.ctx.close();
+        const V = await start({ q: '?v=x' }); ok(await V.page.$('#splash') === null, 'после самообновления (?v=) заставки нет'); await V.ctx.close();
+      },
+      async () => { // «уменьшение движения», свет по времени на Бали, дождь
+        const P = await start({ reducedMotion: 'reduce' }), { page } = P; await P.born(); await page.waitForTimeout(200);
+        const r = await page.evaluate(() => ({ g: window.SplashScene.LEAF.every((l) => l.g > 0.999), a: document.getAnimations().length, bar: window.SplashScene.bar }));
+        ok(r.g && r.a === 0 && r.bar === 1, '«Уменьшение движения» — сразу последний кадр'); await page.screenshot({ path: path.join(WORK, 'splash-reduced.png') }); await P.ctx.close();
+        const got = [];
+        for (const hh of [7, 12, 17.5, 22]) { const L = await start({ q: '', nogpu: true, init: `{ const t = Date.UTC(2026, 0, 2, 0) + ${hh - 8} * 3600e3, d = Date.now() - t, n = Date.now; Date.now = () => n() - d; Math.random = () => ${hh === 12 ? 0.1 : 0.9}; }` }); got.push(await L.page.evaluate(() => window.SplashScene.info.light + (window.SplashScene.info.rain ? '+дождь' : ''))); await L.ctx.close(); }
+        ok(got.join() === 'morning,day+дождь,sunset,night', 'свет — по времени на Бали: 7:00, 12:00, 17:30, 22:00; дождь — иногда (' + got.join(', ') + ')');
+      },
+    ];
+    await Promise.all(jobs.slice(1, 3).map((f) => f())); await Promise.all(jobs.slice(3).map((f) => f()));
+    await jobs[0](); // замер плавности — последним и в одиночку: соседние страницы здесь отнимают процессор
   }
 
   // ---------- уведомления, цифра на иконке, без интернета ----------
-  if (!DATA) {
+  if (!DATA && part('app')) {
     console.log('Уведомления:');
     const repo = makeRepo(files);
     const pushLog = [];
@@ -442,10 +508,10 @@ async function layoutCheck(page, name, w) {
   }
 
   // ---------- вид ----------
-  console.log('Вид:');
+  if (part('view')) console.log('Вид:');
   const sizes = [['iphone15', 393, 852], ['ipadpro11', 834, 1194], ['ipadpro11-land', 1194, 834]];
   if (QUICK) sizes.pop();
-  for (const [name, w, h] of sizes) {
+  for (const [name, w, h] of part('view') ? sizes : []) {
     for (const scheme of ['light', 'dark']) {
       const repo = makeRepo(files);
       const { ctx, page } = await newPage(browser, repo, { viewport: { width: w, height: h }, colorScheme: scheme });
@@ -468,8 +534,8 @@ async function layoutCheck(page, name, w) {
   }
 
   // ---------- самообновление ----------
-  console.log('Самообновление:');
-  {
+  if (part('app')) {
+    console.log('Самообновление:');
     const repo = makeRepo(files);
     const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 } });
     put('2026-01-01·aaaaaaaa');
@@ -502,6 +568,6 @@ async function layoutCheck(page, name, w) {
 
   await browser.close();
   server.close();
-  console.log(fails ? `\nНе прошло: ${fails}` : '\nВсё прошло. Скриншоты — в .work/');
+  if (fails) console.log(`Не прошло: ${fails}` + (PART ? ` (${PART})` : '')); else if (!PART) console.log('\nВсё прошло. Скриншоты — в .work/');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
