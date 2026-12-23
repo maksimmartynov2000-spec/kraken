@@ -2,7 +2,7 @@
 // Это кадр той же сцены, что в заставке (KrakenScene из index.html): листья толще, фон мягче и без рамы — чтобы читалось в 60 px.
 // Запуск: node tools/icons.js   (нужен Playwright, около 20 секунд)
 // Пишет: touch-icon.png (180, iPhone и iPad), icon-192.png, icon-512.png, icon-maskable-512.png (с полями под круглую маску).
-// Меняется значок — поднять номер в CACHE (sw.js) и дать touch-icon.png новое имя: Safari может отдать старый из сохранённой копии.
+// Меняется значок — дать touch-icon.png новое имя: Safari может отдать старый из сохранённой копии.
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
