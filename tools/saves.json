@@ -1,0 +1,13 @@
+[
+  {
+    "что": "сохранения версии 11: разбор, отметки и очередь без связи",
+    "localStorage": { "kraken:token": "github_pat_TESTTOKEN_1234567890abcdefXYZ", "kraken:theme": "dark", "kraken:pushHide": true },
+    "kv": { "state": { "I": { "sha": { "days/2026-12-20.json": "a1", "checks/2026-12-20.json": "b1" }, "photos": {}, "days": { "2026-12-20": "days/2026-12-20.json" }, "checks": { "2026-12-20": "checks/2026-12-20.json" } },
+      "plant": { "name": "Кракен", "since": "2026-12-14" }, "gallery": null,
+      "days": { "2026-12-20": { "date": "2026-12-20", "status": "ok", "summary": "Старый разбор.", "tasks": [{ "id": "a", "title": "Старое задание" }, { "id": "b", "title": "Второе задание" }] } },
+      "checks": { "2026-12-20": { "date": "2026-12-20", "done": { "a": "2026-12-20T05:00:00.000Z" }, "note": "старая заметка" } }, "at": 1797750000000 } },
+    "queue": { "checks:2026-12-20": { "id": "checks:2026-12-20", "type": "json", "path": "checks/2026-12-20.json", "data": { "date": "2026-12-20", "done": { "a": "2026-12-20T05:00:00.000Z", "b": "2026-12-20T06:00:00.000Z" }, "note": "заметка из очереди" }, "at": 1797750000001 } },
+    "видно": { "html[data-theme=dark]": 1, ".task": 2, ".task.done": 2 },
+    "заметка": "заметка из очереди"
+  }
+]

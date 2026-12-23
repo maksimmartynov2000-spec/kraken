@@ -2,7 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-22·f2f7401f">
+<meta name="app-build" content="2026-12-24·46bfa242">
+<meta name="app-version" content="12">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5ebdc" media="(prefers-color-scheme: light)">
@@ -20,8 +21,15 @@
   «Kraken» — уход за алоэ Кракеном. Всё в одном файле, без внешних библиотек.
   Данные (фото, задания Claude, отметки) — в закрытом репозитории kraken-data, доступ по ключу GitHub,
   который хранится только на устройстве. Формат данных — CLAUDE.md в kraken-data.
-  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py.
+  Версия для людей (app-version) — целое число: каждый PR, который меняет приложение, поднимает его на 1.
+  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py — ту же, что в sw.js.
+  sw.js хранит копию приложения на устройстве и скачивает новую версию в фоне (блок «обновление в фоне» ниже).
 -->
+<script>
+  // true — страница открылась после обновления, false — обычный запуск. После обновления человек возвращается туда, где был:
+  // заставки нет. Стоит в <head>, чтобы признак был готов до заставки. ?v=ДАТА — так обновлялись версии до 12-й.
+  window.appUpdated = /[?&](app-v=|v=\d{4}-\d\d-\d\d)/.test(location.search);
+</script>
 <style>
   :root {
     --bg: #f5ebdc;
@@ -371,15 +379,6 @@
     font-size: 17px; z-index: 101; opacity: 0; pointer-events: none; transition: opacity .25s;
   }
   #toast.on { opacity: 1; }
-  #updbar {
-    position: fixed; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-    width: min(560px, calc(100% - 32px)); display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px;
-    background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 30px rgba(0,0,0,.18); z-index: 30;
-  }
-  #updbar span { flex: 1; line-height: 1.3; }
-  #updbar small { display: block; color: var(--muted); font-size: 15px; }
-  #updbar .btn { min-height: 44px; padding: 8px 16px; }
-  #updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (min-width: 700px) {
@@ -951,13 +950,13 @@ void main(){ float u = vn.y; vec2 p = q / u; float len = box.z / u - 44., x = p.
 };
 window.SplashScene = (() => {
   const root = document.getElementById('splash');
-  if (!root || window.__noSplash || /[?&](v=|splash=0)/.test(location.search)) return null;
+  if (!root || window.__noSplash || window.appUpdated || /[?&]splash=0/.test(location.search)) return null;
   const n = KrakenSky.now(); return KrakenScene({ root, light: n.light, kind: n.kind });
 })();
 
 // Заставка: только время и касание, сама сцена — выше. 10 секунд и пока приложение не загрузилось
 // (оно зовёт window.__splashReady()); после загрузки и не раньше 5-й секунды — «Коснитесь, чтобы начать»: касание сразу
-// открывает приложение, раньше — ничего не делает. После самообновления (?v=) и при возврате из фона заставки нет.
+// открывает приложение, раньше — ничего не делает. После обновления (appUpdated) и при возврате из фона заставки нет.
 // Пока сцена движется, приложение ничего не перерисовывает: всё отложенное — в Splash.after(), выполняется в миг закрытия.
 window.Splash = (() => {
   const el = document.getElementById('splash'), scene = window.SplashScene, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1028,18 +1027,20 @@ window.Splash = (() => {
       rq.onsuccess = () => res(rq.result);
       rq.onerror = () => rej(rq.error);
     }));
+    let writing = 0;   // записи, которые ещё не легли на устройство: пока они идут, обновляться нельзя
     const tx = async (store, mode, fn) => {
-      const db = await open();
-      return new Promise((res, rej) => {
+      const rw = mode === 'readwrite'; if (rw) writing++;
+      try { const db = await open(); return await new Promise((res, rej) => {
         const t = db.transaction(store, mode); const s = t.objectStore(store);
         const r = fn(s);
         t.oncomplete = () => res(r && 'result' in r ? r.result : undefined);
         t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
-      });
+      }); } finally { if (rw) writing--; }
     };
     const mem = { kv: new Map(), img: new Map(), queue: new Map() };   // если IndexedDB недоступна
     const safe = (f, g) => async (...a) => { try { return await f(...a); } catch (e) { return g(...a); } };
     return {
+      get unsaved() { return writing > 0 || mem.queue.size > 0; },   // mem.queue — запись не удалась, фото и отметки только в памяти
       get: safe((st, k) => tx(st, 'readonly', (s) => s.get(k)), (st, k) => mem[st].get(k)),
       put: safe((st, k, v) => tx(st, 'readwrite', (s) => s.put(v, k)), (st, k, v) => { mem[st].set(k, v); }),
       del: safe((st, k) => tx(st, 'readwrite', (s) => s.delete(k)), (st, k) => { mem[st].delete(k); }),
@@ -1284,8 +1285,17 @@ window.Splash = (() => {
     }
     if (n) { toast(n === 1 ? 'Фото добавлено' : 'Добавлено фото: ' + n); render(); flushSoon(200); }
   }
-  $('#fcam').addEventListener('change', (e) => { addPhotos(e.target.files); e.target.value = ''; });
-  $('#fgal').addEventListener('change', (e) => { addPhotos(e.target.files); e.target.value = ''; });
+  // дело, которое нельзя прервать обновлением: сжимаем фото, ждём ответа iPhone на вопрос, открыто «Поделиться»
+  let jobs = 0;
+  const job = async (fn) => { jobs++; try { return await fn(); } finally { jobs--; } };
+  // открыта камера или галерея: снимок ещё не у нас. Закрыли без фото — придёт cancel, а если не придёт — первое касание экрана
+  let picking = false;
+  const pick = (id) => { picking = true; $(id).click(); };
+  ['#fcam', '#fgal'].forEach((id) => {
+    $(id).addEventListener('change', (e) => { const files = [...e.target.files]; job(() => addPhotos(files)); picking = false; e.target.value = ''; });
+    $(id).addEventListener('cancel', () => { picking = false; });
+  });
+  document.addEventListener('pointerdown', () => { picking = false; }, true);
 
   // ================= картинки: загрузка по требованию =================
   const urlMemo = new Map();
@@ -1326,7 +1336,11 @@ window.Splash = (() => {
   }
 
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); hydrateOne(e.target); } }), { rootMargin: '300px' }) : null;
-  function hydrate(root) { $$('[data-img]', root || document).forEach((el) => { if (el.dataset.h) return; el.dataset.h = '1'; if (io) io.observe(el); else hydrateOne(el); }); }
+  const RATIO = {};   // пропорции уже показанных фото с пометками: место под фото — сразу, прокрутка не прыгает
+  function hydrate(root) {
+    $$('.ph[data-img]', root || document).forEach((el) => { const k = RATIO[el.dataset.img]; if (k > 0) $('img', el).style.aspectRatio = String(k); });
+    $$('[data-img]', root || document).forEach((el) => { if (el.dataset.h) return; el.dataset.h = '1'; if (io) io.observe(el); else hydrateOne(el); });
+  }
   async function hydrateOne(el) {
     const img = $('img', el); if (!img) return;
     if (Splash.moving) await new Promise((r) => Splash.after(r));   // фото не раскодируем под движущейся заставкой
@@ -1334,7 +1348,7 @@ window.Splash = (() => {
       img.src = await imgUrl(el.dataset.img, el.dataset.thumb === '1');
       await (img.decode ? img.decode().catch(() => {}) : null);
       img.classList.add('on');
-      if (el.dataset.mk) drawMarks(el, img);
+      if (el.dataset.mk) { if (img.naturalHeight) RATIO[el.dataset.img] = img.naturalWidth / img.naturalHeight; drawMarks(el, img); }
     } catch (e) { el.classList.add('broken'); }
   }
 
@@ -1480,7 +1494,8 @@ window.Splash = (() => {
 
   // ================= экраны =================
   let tab = sessionStorage.getItem(NS + 'tab') || 'today';
-  let diaryDay = null;
+  let diaryDay = null, bootDone;
+  const booted = new Promise((r) => { bootDone = r; });   // первый экран нарисован из памяти устройства
   const scrolls = {};
 
   function setTab(t) {
@@ -1662,7 +1677,7 @@ window.Splash = (() => {
       ${pushSettings()}
       ${wxSettings()}
       <div class="set"><span>Отправка</span><span class="muted">${S.queue.length ? 'ждут отправки: ' + S.queue.length : 'всё отправлено'}</span></div>
-      <div class="set"><span>Версия</span><span class="muted" id="ver">${esc(BUILD || '—')}</span></div>
+      <div class="set"><span>Версия</span><span class="muted" id="ver">${esc(VERSION)}</span></div>
       <div class="btns" style="margin-top:8px"><button type="button" class="btn soft" data-act="checkupd">Проверить обновление</button><button type="button" class="btn ghost" data-act="logout">Сменить ключ</button></div>
     </div>`;
     return h;
@@ -1714,10 +1729,10 @@ window.Splash = (() => {
     if (t.dataset.open && !t.dataset.act) { openViewer(t.dataset.open, +t.dataset.i || 0); return; }
     const act = t.dataset.act;
     if (act === 'refresh') { refresh(); wxFetch(true); }
-    else if (act === 'wx-on' || act === 'wx-place') wxOn();
+    else if (act === 'wx-on' || act === 'wx-place') job(wxOn);
     else if (act === 'wx-off') { ['place', 'home', 'wx', 'wxSent'].forEach(store.del); lastHtml = ''; render(); winTick(); toast('Погода выключена'); }
-    else if (act === 'cam') $('#fcam').click();
-    else if (act === 'gal') $('#fgal').click();
+    else if (act === 'cam') pick('#fcam');
+    else if (act === 'gal') pick('#fgal');
     else if (act === 'toggle' || act === 'expand') {
       const li = t.closest('.task'); const date = t.closest('[data-date]').dataset.date; const id = li.dataset.task;
       if (act === 'expand') { li.classList.toggle('open'); t.setAttribute('aria-expanded', String(li.classList.contains('open'))); return; }
@@ -1733,9 +1748,9 @@ window.Splash = (() => {
     else if (act === 'care') t.classList.toggle('open');
     else if (act === 'login') login();
     else if (act === 'logout') { if (confirm('Сменить ключ GitHub? Фото и отметки на устройстве останутся.')) { token = ''; store.del('token'); render(); } }
-    else if (act === 'checkupd') { if (!UPD_ON) { toast('Проверка работает только на сайте'); return; } toast('Проверяю…', 1200); const f = await updCheck(true); if (!f) toast('Это последняя версия'); }
-    else if (act === 'collage') shareCollage();
-    else if (act === 'push-on') pushOn();
+    else if (act === 'checkupd') { if (!UPD_ON) { toast('Проверка работает только на сайте'); return; } toast('Проверяю…', 9000); const f = await updCheck(); toast(f === null ? 'Не получилось проверить. Есть ли интернет?' : f ? 'Есть новая версия — включится, когда свернёте приложение' : 'Это последняя версия', 3500); }
+    else if (act === 'collage') job(shareCollage);
+    else if (act === 'push-on') job(pushOn);
     else if (act === 'push-off') pushOff();
     else if (act === 'push-test') pushTest();
     else if (act === 'push-hide') { store.set('pushHide', true); render(); }
@@ -1755,7 +1770,7 @@ window.Splash = (() => {
     // сразу в очередь (на устройстве), отправка — с задержкой
     clearTimeout(noteTm[d]);
     const s = $(`[data-saved="${d}"]`); if (s) s.textContent = 'Сохраняю…';
-    noteTm[d] = setTimeout(async () => { await saveChecks(d, ch); const s2 = $(`[data-saved="${d}"]`); if (s2) s2.textContent = 'Сохранено'; }, 400);
+    noteTm[d] = setTimeout(async () => { delete noteTm[d]; await saveChecks(d, ch); const s2 = $(`[data-saved="${d}"]`); if (s2) s2.textContent = 'Сохранено'; }, 400);
   });
   document.addEventListener('focusout', (e) => {
     if (e.target.matches && e.target.matches('textarea[data-note]') && pendingRender) setTimeout(() => { pendingRender = false; render(); }, 50);
@@ -1844,86 +1859,107 @@ window.Splash = (() => {
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); }
   }
 
-  // ================= самообновление (из шаблона) =================
+  // ================= обновление в фоне (из шаблона pages-template) =================
+  // Новую версию скачивает sw.js, пока приложением пользуются: ничего не показываем и не перезагружаем под пальцами.
+  // Скачалась — включается, когда приложение свернули; не успела — когда в него вернулись и ещё не тронули;
+  // или сама, при следующем запуске. Экран и прокрутка возвращаются на место.
   const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
-  const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol);
-  const UPD_KEY = NS + 'upd';
-  let updNew = null, updAt = 0, updBusy = false, updGoing = false;
+  const VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '—';   // для человека
+  const UPD_ON = !!BUILD && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
+  const BASE = new URL('./', location.href).pathname;   // адрес приложения: у каждого на github.io свои ключи
+  const sess = {
+    get(k) { try { return JSON.parse(sessionStorage.getItem('app:' + BASE + ':' + k) || 'null'); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem('app:' + BASE + ':' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    del(k) { try { sessionStorage.removeItem('app:' + BASE + ':' + k); } catch (e) { /* нет хранилища */ } }
+  };
+  let updNew = '';       // метка скачанной версии, которая ждёт включения
+  let updReg = null, updGoing = false;
 
-  // «Посреди работы»: курсор в поле, открыт просмотр фото или отправляются фото
-  window.appBusy = () => window.__splash || viewerOpen || (flushing && S.queue.some((q) => q.type === 'photo'));
+  // Обновляться нельзя: заставка, просмотр фото, камера или галерея, фото сжимаются или отправляются, заметка или отметка
+  // ещё не легла на устройство, введён, но не принят ключ. Курсор в поле ввода учтён в isBusy.
+  window.appBusy = () => window.__splash || viewerOpen || picking || jobs > 0 || idb.unsaved || Object.keys(noteTm).length > 0
+    || !!($('#tok') && $('#tok').value) || (flushing && S.queue.some((q) => q.type === 'photo'));
   function isBusy() {
     const a = document.activeElement;
     if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
-    try { return !!window.appBusy(); } catch (e) { return false; }
+    try { return !!window.appBusy(); } catch (e) { return true; }   // не поняли, занято ли, — не мешаем
   }
-  const updGet = () => { try { return JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); } catch (e) { return null; } };
-  const updPut = (v) => { try { if (v) sessionStorage.setItem(UPD_KEY, JSON.stringify(v)); else sessionStorage.removeItem(UPD_KEY); } catch (e) { /* нет хранилища */ } };
 
-  async function updCheck(force) {
-    if (!UPD_ON || updBusy || updGoing || (!force && Date.now() - updAt < 60000) || navigator.onLine === false) return null;
-    updBusy = true; updAt = Date.now();
-    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    const tm = setTimeout(() => ctl && ctl.abort(), 9000);
-    let found = null;
+  // Свой экран: вкладка, открытый день дневника, раскрытые задания и советы, прокрутка вкладок.
+  // restore получает данные прежней версии: незнакомое пропускаем.
+  const taskKey = (x) => x.closest('[data-date]').dataset.date + '/' + x.dataset.task;
+  window.appScreen = {
+    save: () => ({ tab, day: diaryDay, scrolls, ratio: RATIO, tasks: $$('.task.open').map(taskKey), care: $$('.citem').map((x, i) => x.classList.contains('open') ? i : -1).filter((i) => i >= 0) }),
+    restore: async (s) => {
+      if (['today', 'diary', 'gallery', 'plant'].includes(s.tab)) tab = s.tab;
+      if (tab === 'diary' && /^\d{4}-\d\d-\d\d$/.test(s.day || '')) diaryDay = s.day;
+      Object.assign(scrolls, s.scrolls); Object.assign(RATIO, s.ratio);
+      await booted;      // сохранённое на устройстве уже на экране
+      $$('.task').forEach((x) => { if ((s.tasks || []).includes(taskKey(x))) x.classList.add('open'); });
+      $$('.citem').forEach((x, i) => { if ((s.care || []).includes(i)) x.classList.add('open'); });
+    }
+  };
+
+  // какая версия лежит на устройстве — отвечает sw.js
+  function updAsk() {
+    const c = navigator.serviceWorker.controller;
+    if (!c) return;
+    const ch = new MessageChannel();
+    ch.port1.onmessage = (e) => {
+      updNew = typeof e.data === 'string' && e.data !== BUILD ? e.data : '';
+      if (document.visibilityState !== 'visible') updGo();
+    };
+    c.postMessage('build', [ch.port2]);
+  }
+
+  // Есть ли на сайте версия новее: браузер сверяет короткий sw.js, остальное скачивается, только если она есть.
+  // Ответ: true — есть, false — нет, null — проверить не вышло.
+  async function updCheck() {
+    if (!UPD_ON || navigator.onLine === false) return null;
     try {
-      const r = await fetch(location.pathname + '?upd=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-4095' }, signal: ctl ? ctl.signal : undefined });
-      let txt = '';
-      if (r.body && r.body.getReader && typeof TextDecoder === 'function') {
-        const rd = r.body.getReader(), dec = new TextDecoder();
-        while (txt.length < 16384) {
-          const x = await rd.read();
-          if (x.done) break;
-          txt += dec.decode(x.value, { stream: true });
-          if (/name="app-build" content="[^"]*"/.test(txt)) break;
-        }
-        try { rd.cancel(); } catch (e) { /* уже закрыт */ }
-      } else txt = (await r.text()).slice(0, 16384);
-      const m = (r.ok || r.status === 206) && txt.match(/name="app-build" content="([^"]+)"/);
-      if (m && m[1] !== BUILD && m[1] !== 'dev') { found = updNew = m[1]; updTick(); }
-    } catch (e) { /* нет связи — проверим в следующий раз */ }
-    clearTimeout(tm); updBusy = false;
-    return found;
+      if (updReg) await updReg.update();
+      else { updReg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); updAsk(); }
+      return !!(updNew || (updReg.active && (updReg.installing || updReg.waiting)));
+    } catch (e) { return null; }
   }
-  function updTick() {
-    if (!updNew || updGoing) return;
-    const tried = updGet();
-    const looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
-    if (isBusy() || looping) updBar(true); else updGo();
-  }
+
+  // адрес без служебной метки; остальные параметры (?class=7) остаются
+  const query = () => location.search.slice(1).split('&').filter((p) => p && !/^(app-v=|v=\d{4}-\d\d-\d\d(·|%C2%B7))/i.test(p));
+
   function updGo() {
-    if (!updNew || updGoing) return;
+    if (!updNew || isBusy()) return false;
+    const was = sess.get('upd');
+    if (was && was.to === updNew && Date.now() - was.at < 600000) return false; // только что пробовали, а версия прежняя: по кругу не ходим
+    let screen;
+    try { screen = window.appScreen.save(); } catch (e) { return false; } // экран не запомнить — включится при следующем запуске
+    if (!sess.set('back', { screen, y: Math.round(window.scrollY), at: Date.now() }) || !sess.set('upd', { to: updNew, at: Date.now() })) return false;
     updGoing = true;
-    const tried = updGet();
-    updPut({ to: updNew, at: Date.now(), n: tried && tried.to === updNew ? (tried.n || 0) + 1 : 1 });
-    toast('Обновляю приложение…', 2000);
-    setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(updNew) + location.hash), 600);
+    location.replace(location.pathname + '?' + query().concat('app-v=' + encodeURIComponent(updNew)).join('&') + location.hash);
+    return true;
   }
-  function updBar(on) {
-    let el = document.getElementById('updbar');
-    if (!on) { if (el) el.remove(); return; }
-    if (el) return;
-    el = document.createElement('div');
-    el.id = 'updbar';
-    el.setAttribute('role', 'status');
-    el.innerHTML = '<span><b>Вышла новая версия</b><small>Обновление займёт пару секунд</small></span>'
-      + '<button type="button" class="btn" data-upd="go">Обновить</button>'
-      + '<button type="button" class="x" data-upd="x" aria-label="Позже">✕</button>';
-    el.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-upd]');
-      if (!b) return;
-      if (b.dataset.upd === 'go') updGo(); else { el.remove(); updNew = null; }
-    });
-    document.body.appendChild(el);
-  }
+
+  // открылись после обновления — возвращаем экран и прокрутку
+  (async () => {
+    const back = sess.get('back');
+    sess.del('back');
+    const q = query().join('&');
+    if (location.search.slice(1) !== q) { try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) { /* не страшно */ } }
+    if (!window.appUpdated || !back || Date.now() - back.at > 86400000) return;
+    try {
+      const wait = back.screen == null ? null : window.appScreen.restore(back.screen);
+      if (wait && wait.then) await wait; // экран рисуется не сразу — прокрутим, когда будет готов
+    } catch (e) { /* не вышло — откроется первый экран */ }
+    window.scrollTo({ top: back.y || 0, behavior: 'instant' });
+  })();
+
   if (UPD_ON) {
-    const was = updGet();
-    if (was && was.to === BUILD) { updPut(null); setTimeout(() => toast('Приложение обновлено'), 500); }
-    if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* не страшно */ } }
-    setTimeout(() => updCheck(true), 1500);
+    navigator.serviceWorker.addEventListener('controllerchange', updAsk);
+    Splash.after(updCheck);   // под движущейся заставкой ничего не скачиваем
+    // со значка приложение часто не открывается заново, а продолжается с прошлого раза — само за новой версией не сходит
+    document.addEventListener('visibilitychange', () => { if (!updGo() && document.visibilityState === 'visible' && !Splash.moving) updCheck(); });
+    window.addEventListener('pageshow', (e) => { if (e.persisted && !updGo()) updCheck(); });
+    window.addEventListener('online', updCheck);
     setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
-    window.addEventListener('pageshow', (e) => { if (e.persisted) updCheck(true); });
-    window.addEventListener('online', () => updCheck(true));
   }
 
   // ================= окно с Кракеном =================
@@ -2161,9 +2197,7 @@ window.Splash = (() => {
     window.__badge = n;
     (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
   }
-  // служебный файл: открытие без интернета и приём уведомлений
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
     // подписку могли удалить (переустановка приложения): тогда честно показываем «выключены»
     if (store.get('push', false) && pushSupported()) {
       navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()).then((sub) => { if (!sub) { store.set('push', false); lastHtml = ''; render(); } }).catch(() => {});
@@ -2173,8 +2207,7 @@ window.Splash = (() => {
   // ================= запуск =================
   let lastRefresh = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
-    if (UPD_ON) updCheck(true);
+    if (document.visibilityState !== 'visible' || updGoing) return;
     winTick(); wxFetch(); wxMove();
     if (token && Date.now() - lastRefresh > 60000) { lastRefresh = Date.now(); refresh(true).then(updateBadge); }
     else flush();
@@ -2189,8 +2222,8 @@ window.Splash = (() => {
   (async () => {
     render();
     if (token) { wxFetch(); wxMove(); }
-    if (!token) { window.__splashReady(); return; }
-    try { await loadCached(); render(); } finally { window.__splashReady(); }
+    if (!token) { window.__splashReady(); bootDone(); return; }
+    try { await loadCached(); render(); } finally { window.__splashReady(); bootDone(); }
     updateBadge();
     lastRefresh = Date.now();
     await refresh(true);
@@ -2198,7 +2231,7 @@ window.Splash = (() => {
   })();
 
   // для проверок (tools/check.js)
-  window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy };
+  window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: updCheck, busy: isBusy };
   window.__k = { S, get I() { return I; }, wxFetch, wxMove, wxSend, WIN, flush, refresh, get flushing() { return flushing; }, pushState };
 })();
 </script>

@@ -1,9 +1,10 @@
 // Проверка «Kraken»: вид на iPhone 15 и iPad Pro 11 (обе ориентации), светлая и тёмная тема,
-// вход по ключу, задания и отметки, фото (отправка и очередь без связи), пометки, вкладки, самообновление.
+// вход по ключу, задания и отметки, фото (отправка и очередь без связи), пометки, вкладки, обновление в фоне, старые сохранения (tools/saves.json),
 // погода и геопозиция, окно с Кракеном. GitHub, Open-Meteo и сервер уведомлений подменяются: отвечает сама проверка.
 // Запуск: node tools/check.js            — всё (части идут одновременно)
 //         node tools/check.js quick      — только iPhone 15 и iPad Pro 11 стоя
-//         node tools/check.js part=splash — одна часть: app (работа приложения), view (вид), wx (погода и окно), splash (заставка)
+//         node tools/check.js part=splash — одна часть: app (работа приложения), view (вид), wx (погода и окно), splash (заставка),
+//                                  upd (номер версии, обновление в фоне, переход с версии 11, старые сохранения)
 //         node tools/check.js --data=../kraken-data  — вместо вымышленных данных взять папку (только для своих скриншотов)
 // Скриншоты — в .work/ (в git не попадают).
 const { chromium } = require('playwright');
@@ -22,7 +23,7 @@ const PART = (process.argv.find((a) => a.startsWith('part=')) || '').slice(5);
 const part = (p) => !PART || PART === p;
 if (!PART && !DATA) { // части — отдельными процессами: так быстрее, вывод — по порядку
   const { spawn } = require('child_process');
-  Promise.all(['app', 'view', 'wx', 'splash'].map((x) => new Promise((done) => {
+  Promise.all(['app', 'view', 'wx', 'splash', 'upd'].map((x) => new Promise((done) => {
     let out = ''; const c = spawn(process.execPath, [__filename, 'part=' + x, ...process.argv.slice(2)], { stdio: ['ignore', 'pipe', 'pipe'] });
     c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => done({ out, code }));
   }))).then((r) => { r.forEach((x) => process.stdout.write(x.out)); const bad = r.filter((x) => x.code).length; console.log(bad ? '\nИТОГ: есть ошибки' : '\nИТОГ: всё прошло. Скриншоты — в .work/'); process.exit(bad ? 1 : 0); });
@@ -32,15 +33,19 @@ if (!PART && !DATA) { // части — отдельными процессам�
 const SITE = path.join(WORK, 'site' + (PART && '-' + PART));
 fs.mkdirSync(SITE, { recursive: true });
 const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const put = (build) => {
-  fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build));
-  for (const f of ['manifest.webmanifest', 'touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'sw.js']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
+const SW = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+const RX_META = /(<meta name="app-build" content=")([^"]*)/, RX_BUILD = /^(const BUILD = ')([^']*)/m;
+const FILES = [...SW.match(/^const FILES = \[(.*?)\];$/m)[1].matchAll(/'(.+?)'/g)].map((m) => m[1]).filter((f) => f !== './');
+const put = (build) => {   // выложить версию: одна метка в index.html и sw.js
+  fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(RX_META, (_, a) => a + build));
+  fs.writeFileSync(path.join(SITE, 'sw.js'), SW.replace(RX_BUILD, (_, a) => a + build));
+  for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
 };
 const TYPES = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const p = path.join(SITE, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!p.startsWith(SITE) || !fs.existsSync(p)) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' });   // как GitHub Pages: браузеру разрешено держать файл 10 минут
   res.end(fs.readFileSync(p));
 });
 
@@ -465,7 +470,7 @@ async function layoutCheck(page, name, w) {
         ok(await A.page.$('#splash') === null && await A.page.isVisible('#tabbar'), 'нет WebGL — приложение открывается сразу'); await A.ctx.close();
         const B = await start({ init: () => { CanvasRenderingContext2D.prototype.quadraticCurveTo = () => { throw new Error('x'); }; } }); await B.page.waitForTimeout(1500);
         ok(await B.page.$('#splash') === null && await B.page.isVisible('#tabbar'), 'сбой посреди подготовки — тоже сразу приложение'); await B.ctx.close();
-        const V = await start({ q: '?v=x' }); ok(await V.page.$('#splash') === null, 'после самообновления (?v=) заставки нет'); await V.ctx.close();
+        for (const q of ['?app-v=2026-01-01%C2%B7aaaaaaaa', '?v=2026-01-01%C2%B7aaaaaaaa']) { const V = await start({ q }); ok(await V.page.$('#splash') === null, 'после обновления заставки нет (' + q.slice(0, 8) + ')'); await V.ctx.close(); }
       },
       async () => { // «уменьшение движения», свет по времени на Бали
         const P = await start({ reducedMotion: 'reduce' }), { page } = P; await P.born(); await page.waitForTimeout(200);
@@ -615,7 +620,7 @@ async function layoutCheck(page, name, w) {
     ok(!(await page.isVisible('main [data-act="push-on"]')), '«Не сейчас» — карточка скрыта');
 
     console.log('Без интернета:');
-    const need = eval(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/FILES = (\[[^\]]+\])/)[1]).slice(1), touch = await page.$eval('link[rel="apple-touch-icon"]', (l) => l.getAttribute('href'));
+    const need = FILES, touch = await page.$eval('link[rel="apple-touch-icon"]', (l) => l.getAttribute('href'));
     const px = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); return b.readUInt32BE(16) + '×' + b.readUInt32BE(20); };
     ok(need.every((f) => fs.existsSync(path.join(ROOT, f))) && need.includes(touch) && px(touch) === '180×180' && px('icon-192.png') === '192×192' && px('icon-512.png') === '512×512', 'значки на месте и нужного размера, есть в офлайн-копии');
     await page.evaluate(() => navigator.serviceWorker.ready);
@@ -664,37 +669,175 @@ async function layoutCheck(page, name, w) {
     }
   }
 
-  // ---------- самообновление ----------
-  if (part('app')) {
-    console.log('Самообновление:');
-    const repo = makeRepo(files);
-    const { ctx, page } = await newPage(browser, repo, { viewport: { width: 393, height: 852 } });
-    put('2026-01-01·aaaaaaaa');
-    await login(page, url);
-    await page.waitForTimeout(2000);
-    ok(await page.evaluate(() => window.__upd.on && window.__upd.found === null), 'та же сборка — ничего не происходит');
-    put('2026-01-02·bbbbbbbb');
-    await page.evaluate(() => window.__upd.check());
-    await page.waitForFunction(() => window.__upd && window.__upd.build === '2026-01-02·bbbbbbbb', null, { timeout: 5000 }).catch(() => {});
-    ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'новая сборка, человек свободен — обновилось само');
-    ok(!/[?&]v=/.test(page.url()), 'адрес после обновления чистый');
-    if (dayFile) {
-      await page.waitForSelector(`[data-note="${y}"]`);
-      await page.focus(`[data-note="${y}"]`);
-      await page.keyboard.type('пишу');
-      put('2026-01-03·cccccccc');
-      await page.evaluate(() => window.__upd.check());
-      await page.waitForTimeout(500);
-      ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'человек печатает заметку — не перезагрузилось');
-      ok(await page.isVisible('#updbar'), 'показана плашка «Обновить»');
-      await page.waitForTimeout(600);
-      await page.click('#updbar [data-upd="go"]');
-      await page.waitForFunction(() => window.__upd && window.__upd.build === '2026-01-03·cccccccc', null, { timeout: 5000 }).catch(() => {});
-      ok(await page.evaluate(() => window.__upd.build) === '2026-01-03·cccccccc', 'кнопка «Обновить» — обновилось');
-      await page.waitForSelector(`[data-note="${y}"]`);
-      ok(await page.inputValue(`[data-note="${y}"]`) === 'пишу', 'заметка сохранилась');
+  // ---------- обновление в фоне ----------
+  if (!DATA && part('upd')) {
+    const V = (n) => `2026-01-0${n}·${String(n).repeat(8)}`, size = { viewport: { width: 393, height: 852 }, serviceWorkers: 'allow' };
+    const build = (p) => p.evaluate(() => window.__upd.build);
+    const till = (p, k, v) => p.waitForFunction(([k, v]) => window.__upd && window.__upd[k] === v, [k, v], { timeout: 8000 }).then(() => true, () => false);
+    const mark = (p) => p.evaluate(() => { window.__same = true; });          // пропадёт, если страница перезагрузится
+    const same = (p) => p.evaluate(() => window.__same === true);
+    const copies = (p) => p.evaluate(async () => (await caches.keys()).sort().join(' '));
+    const ctl = (p) => p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 }).then(() => true, () => false);
+    const vis = async (p, state) => {
+      await p.evaluate((s) => { Object.defineProperty(document, 'visibilityState', { get: () => s, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, state).catch(() => {});
+      await p.waitForTimeout(700);
+    };
+    const fresh = async (p, n) => { put(V(n)); await p.evaluate(() => window.__upd.check()); return till(p, 'found', V(n)); };
+    const photo = path.join(WORK, 'upd.jpg'); fs.writeFileSync(photo, files[Object.keys(files).find((k) => k.endsWith('.jpg'))]);
+
+    console.log('Версия и файлы:');
+    const git = (...a) => { try { return require('child_process').execFileSync('git', a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 }); } catch (e) { return null; } };
+    const text = (b) => (b ? b.toString('utf8') : ''), verOf = (h) => Number((h.match(/<meta name="app-version" content="([1-9]\d*)">/) || [])[1]) || 0;
+    const bare = (t) => t.replace(RX_META, '$1').replace(RX_BUILD, '$1').replace(/<meta name="app-version"[^>]*>\n?/, '');
+    const ver = verOf(SRC), base = text(git('merge-base', 'origin/main', 'HEAD')).trim();
+    ok(ver > 0, `номер версии — целое число (${ver})`);
+    if (!base) console.log('  – сравнить номер с main не с чем (нет origin/main)');
+    else {
+      const was = (f) => git('show', base + ':' + f), main = verOf(text(git('show', 'origin/main:index.html')));
+      const changed = bare(text(was('index.html'))) !== bare(SRC) || bare(text(was('sw.js'))) !== bare(SW) || FILES.some((f) => { const o = was(f); return !o || !o.equals(fs.readFileSync(path.join(ROOT, f))); });
+      if (!main) ok(ver === 12, 'в main номера ещё нет — отсчёт с версии 12');
+      else if (changed) ok(ver === main + 1, `приложение изменилось — номер на 1 больше, чем в main (${main} → ${main + 1})`);
+      else ok(ver === verOf(text(was('index.html'))), 'приложение не менялось — номер прежний');
     }
+    ok((SRC.match(RX_META) || [])[2] === (SW.match(RX_BUILD) || [])[2], 'метка в index.html и sw.js одна и та же');
+    const lost = fs.readdirSync(ROOT).filter((f) => /\.(png|jpe?g|webp|svg|webmanifest|css|js|html)$/.test(f) && !['index.html', 'sw.js', ...FILES].includes(f));
+    ok(!lost.length, 'все файлы сайта есть в списке FILES в sw.js ' + lost.join(', '));
+
+    console.log('Обновление в фоне:');
+    put(V(1));
+    const repo = makeRepo(files), { ctx, page } = await newPage(browser, repo, size);
+    await login(page, url);
+    ok(await ctl(page) && await copies(page) === 'app:/:' + V(1), 'первый запуск — копия на устройстве');
+    await page.evaluate(() => caches.open('чужая копия'));
+    await page.click('[data-tab="plant"]');
+    const row = await page.$eval('#ver', (e) => e.parentElement.textContent);
+    ok(row === 'Версия' + ver, `в настройках — «Версия ${ver}», без даты`);
+    await mark(page); await vis(page, 'hidden'); await vis(page, 'visible');
+    ok(await same(page), 'та же версия — свернули и вернулись, ничего не происходит');
+
+    await page.click('[data-tab="diary"]'); await page.click(`.dcard[data-day="${y}"]`);
+    await page.click('[data-task="fan"] [data-act="expand"]');
+    await page.locator('.marked .ph').scrollIntoViewIfNeeded(); await page.waitForSelector('.marked svg.mk', { state: 'attached' }); await idle(page);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(600);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#toast')).opacity === '0');   // подсказка «Готово!» после входа погасла
+    const y0 = await page.evaluate(() => Math.round(scrollY)), shot = await page.screenshot();
+    // после обновления фото появляются с задержкой: прокрутка должна быть на месте и до, и после
+    await ctx.addInitScript(() => { const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get: d.get, set(v) { if (window.appUpdated) setTimeout(() => d.set.call(this, v), 2500); else d.set.call(this, v); } }); });
+    ok(await fresh(page, 2), 'новая версия скачалась');
+    await page.waitForTimeout(500);
+    ok(await same(page) && await build(page) === V(1) && shot.equals(await page.screenshot()), 'на экране ничего не изменилось: ни плашки, ни перезагрузки');
+    await vis(page, 'hidden');
+    ok(await till(page, 'build', V(2)), 'свернули — включилась новая версия');
+    await page.waitForTimeout(1200);
+    ok(await page.isVisible('[data-act="back"]') && await page.isVisible('[data-task="fan"] .tbody'), 'тот же день дневника, задание раскрыто');
+    const y1 = await page.evaluate(() => Math.round(scrollY)), early = await page.$eval('.marked .ph img', (i) => !i.naturalHeight);
+    await page.waitForFunction(() => document.querySelector('.marked .ph img').naturalHeight > 0, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(200);
+    const y2 = await page.evaluate(() => Math.round(scrollY)); ok(early && y0 > 300 && Math.abs(y1 - y0) < 3 && Math.abs(y2 - y0) < 3, `прокрутка на месте до и после загрузки фото (${y0} → ${y1} → ${y2})`);
+    ok(await page.evaluate(() => window.appUpdated) && page.url() === url, 'открылось как обновление (без заставки), адрес чистый');
+    ok(await copies(page) === ['app:/:' + V(2), 'чужая копия'].join(' '), 'прежняя копия удалена, чужая цела');
+
+    console.log('Обновление ждёт:');
+    await mark(page); const note = `[data-note="${y}"]`;
+    await page.focus(note); await page.keyboard.type('пишу');
+    await fresh(page, 3); await vis(page, 'hidden');
+    ok(await same(page), 'курсор в заметке — не обновляется, даже если свернули');
+    await page.keyboard.type(' дальше');
+    await page.evaluate((s) => { document.querySelector(s).blur(); document.dispatchEvent(new Event('visibilitychange')); }, note);
+    ok(await same(page), 'убрал курсор и сразу свернул — сначала сохраняется заметка');
+    await page.waitForTimeout(900); await vis(page, 'hidden');
+    ok(await till(page, 'build', V(3)), 'заметка сохранена — обновилось');
+    await page.waitForSelector(note);
+    ok(await page.inputValue(note) === 'пишу дальше', 'заметка на месте');
+    ok(await until(() => repo.json(`checks/${y}.json`).note === 'пишу дальше'), 'и ушла в kraken-data');
+
+    await page.click('[data-tab="today"]'); await idle(page); await mark(page); await fresh(page, 4);
+    await page.click('.marked .ph'); await page.waitForSelector('#viewer.on');
+    await vis(page, 'hidden'); ok(await same(page), 'открыт просмотр фото — ждёт');
+    await vis(page, 'visible'); await page.click('[data-v="close"]');
+    ok(await same(page), 'закрыл просмотр — на глазах не перезагружается');
+    await Promise.all([page.waitForEvent('filechooser'), page.click('[data-act="cam"]')]);
+    await vis(page, 'hidden'); ok(await same(page), 'открыта камера — ждёт');
+    repo.slowPut = 2500;
+    await page.setInputFiles('#fcam', photo);
+    await vis(page, 'hidden'); ok(await same(page), 'фото отправляется — ждёт');
+    ok(await until(() => repo.puts.filter((p) => p.startsWith('photos/' + today)).length === 1), 'фото ушло');
+    repo.slowPut = 0; await idle(page); await vis(page, 'hidden');
+    ok(await till(page, 'build', V(4)), 'всё отправлено — обновилось');
+
+    console.log('Очередь:');
+    await page.waitForSelector('.task'); await idle(page); repo.offline = true;
+    await page.setInputFiles('#fgal', photo);
+    await page.click('[data-task="shopping"] [data-act="toggle"]');
+    await page.waitForFunction(() => window.__k.S.queue.length === 2, null, { timeout: 8000 });
+    await page.waitForTimeout(2000); await page.waitForFunction(() => !window.__k.flushing);
+    await fresh(page, 5); await vis(page, 'hidden');
+    ok(await till(page, 'build', V(5)), 'связи с GitHub нет, фото и отметка в очереди — обновилось');
+    await page.waitForSelector('.task');
+    ok(await page.waitForFunction(() => window.__k.S.queue.length === 2, null, { timeout: 5000 }).then(() => true, () => false), 'очередь цела');
+    repo.offline = false; await page.waitForFunction(() => !window.__k.flushing); await page.evaluate(() => window.__k.flush()); await idle(page);
+    ok(repo.puts.filter((p) => p.startsWith('photos/' + today)).length === 2 && repo.json(`checks/${y}.json`).done.shopping && repo.json(`checks/${y}.json`).note === 'пишу дальше', 'связь вернулась — фото и отметка ушли, заметка не потерялась');
+
+    console.log('Запуск заново и сбои выкладки:');
+    await fresh(page, 6); await page.close();
+    const p2 = await ctx.newPage(); await p2.goto(url);
+    ok(await till(p2, 'build', V(6)) && await p2.evaluate(() => window.appUpdated === false), 'закрыли и открыли — новая версия, обычный запуск');
+    await ctl(p2); put(V(7)); fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(RX_META, (_, a) => a + V(6)));
+    await p2.evaluate(() => window.__upd.check()); await p2.waitForTimeout(1000);
+    ok(await p2.evaluate(() => window.__upd.found) === '' && (await copies(p2)).startsWith('app:/:' + V(6)), 'сайт отдал sw.js и страницу разных версий — работает прежняя');
+    ok(page.errs.length === 0, 'без ошибок JS ' + page.errs.join('; '));
     await ctx.close();
+
+    console.log('Старые сохранения:');
+    put(V(1));
+    for (const s of JSON.parse(fs.readFileSync(path.join(__dirname, 'saves.json'), 'utf8'))) {
+      const r = makeRepo(files); r.offline = true;
+      const t = await newPage(browser, r, { viewport: size.viewport });
+      await t.page.goto(url + 'manifest.webmanifest');
+      await t.page.evaluate((s) => new Promise((res, rej) => {
+        for (const k in s.localStorage) localStorage.setItem(k, JSON.stringify(s.localStorage[k]));
+        const rq = indexedDB.open('kraken', 1);
+        rq.onupgradeneeded = () => ['kv', 'img', 'queue'].forEach((n) => rq.result.createObjectStore(n));
+        rq.onsuccess = () => { const tx = rq.result.transaction(['kv', 'queue'], 'readwrite'); for (const n of ['kv', 'queue']) for (const k in s[n]) tx.objectStore(n).put(s[n][k], k); tx.oncomplete = () => { rq.result.close(); res(); }; tx.onerror = rej; };
+      }), s);
+      await t.page.goto(url); await t.page.waitForSelector('.task', { timeout: 8000 }).catch(() => {});
+      const bad = [...t.page.errs];
+      for (const [sel, n] of Object.entries(s['видно'])) { const got = (await t.page.$$(sel)).length; if (got !== n) bad.push(`${sel}: ${got} вместо ${n}`); }
+      if (await t.page.inputValue('[data-note]').catch(() => '') !== s['заметка']) bad.push('заметка не та');
+      ok(!bad.length, s['что'] + ' ' + bad.join('; '));
+      await t.ctx.close();
+    }
+
+    // версия 11 обновлялась по-старому: сама находит новую метку и открывает ?v=…; потом служебный файл меняется на новый
+    console.log('Переход с версии 11:');
+    const V11 = 'c47650da78c8656b35156701912d8c28d888f89b', html11 = git('show', V11 + ':index.html'), sw11 = git('show', V11 + ':sw.js');
+    if (!html11 || !sw11) console.log('  – версии 11 нет в истории этой копии репозитория, пропускаю');
+    else {
+      put(V(1)); fs.writeFileSync(path.join(SITE, 'index.html'), html11); fs.writeFileSync(path.join(SITE, 'sw.js'), sw11);
+      const r = makeRepo(files), t = await newPage(browser, r, size);
+      await login(t.page, url); await ctl(t.page);
+      ok((await copies(t.page)).includes('kraken-v2'), 'на устройстве версия 11');
+      r.offline = true; await t.page.click('[data-task="fan"] [data-act="toggle"]'); await t.page.waitForTimeout(300);
+      put(V(2)); await t.page.evaluate(() => window.__upd.check());
+      ok(await till(t.page, 'build', V(2)), 'включилась новая версия');
+      ok(await t.page.evaluate(() => window.appUpdated), 'без заставки');
+      ok(await t.page.waitForFunction(async () => (await caches.keys()).join() === 'app:/:2026-01-02·22222222', null, { timeout: 8000 }).then(() => true, () => false), 'копия новая, прежняя kraken-v2 удалена');
+      ok(await t.page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) === 1, 'служебный файл тот же по адресу — подписка на уведомления остаётся с ним');
+      await t.page.waitForSelector('.task.done'); r.offline = false; await t.page.waitForFunction(() => !window.__k.flushing); await t.page.evaluate(() => window.__k.flush());
+      ok(await until(() => r.json(`checks/${y}.json`).done.fan), 'ключ и отметка из очереди сохранились и ушли');
+      await mark(t.page); await fresh(t.page, 3); await vis(t.page, 'hidden');
+      ok(await till(t.page, 'build', V(3)), 'следующее обновление — уже в фоне');
+      ok(t.page.errs.length === 0, 'без ошибок JS ' + t.page.errs.join('; '));
+      await t.ctx.close();
+    }
+
+    console.log('Уведомления в sw.js:');
+    const on = {}, log = [], win = { focus: () => log.push('focus') };
+    const self = { registration: { scope: 'https://x.test/kraken/', showNotification: async (t, o) => log.push(t + '|' + o.body + '|' + o.tag) }, navigator: { setAppBadge: async (n) => log.push('badge ' + n), clearAppBadge: async () => log.push('badge 0') }, addEventListener: (k, f) => { on[k] = f; }, clients: { matchAll: async () => [win] } };
+    require('vm').runInNewContext(SW, { self, URL, Set, Promise, location: { origin: 'https://x.test' } });
+    const fire = async (k, e) => { let w; on[k]({ ...e, waitUntil: (p) => { w = p; } }); await w; };
+    await fire('push', { data: { json: () => ({ t: 'Кракен: разбор готов', b: 'Заданий: 3', n: 3, g: 'day' }) } });
+    await fire('notificationclick', { notification: { close: () => log.push('close') } });
+    ok(log.sort().join(' ; ') === ['Кракен: разбор готов|Заданий: 3|day', 'badge 3', 'close', 'focus'].sort().join(' ; '), 'пуш — уведомление и цифра на значке, нажатие открывает приложение');
   }
 
   await browser.close();
