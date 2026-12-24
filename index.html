@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·46bfa242">
-<meta name="app-version" content="12">
+<meta name="app-build" content="2026-12-24·e4fb56f7">
+<meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5ebdc" media="(prefers-color-scheme: light)">
@@ -1135,7 +1135,15 @@ window.Splash = (() => {
     return data;
   }
 
-  async function loadQueue() { S.queue = (await idb.all('queue')) || []; S.queue.sort((a, b) => a.at - b.at); }
+  // очередь читается с устройства один раз, дальше главная — та, что в памяти: каждое изменение сразу пишется и на устройство
+  let queueLoad = null;
+  const loadQueue = () => queueLoad || (queueLoad = (async () => {
+    const old = (await idb.all('queue')) || [];
+    for (const q of old) {   // до версии 13 в очереди лежал весь файл отметок, а не правки: восстанавливаем, что поменял человек
+      if (q.type === 'json' && !q.edits) { q.edits = editsBetween(S.checks[q.data.date], q.data); await idb.put('queue', q.id, q); }
+    }
+    S.queue = old.filter((q) => !S.queue.some((x) => x.id === q.id)).concat(S.queue).sort((a, b) => a.at - b.at);
+  })());
 
   // сначала — сохранённое на устройстве, потом — свежее из GitHub
   async function loadCached() {
@@ -1146,7 +1154,7 @@ window.Splash = (() => {
 
   async function refresh(quiet) {
     if (S.loading || !token) return;
-    S.loading = true; setSpin(true);
+    S.loading = true; setSpin(true); fresh = [];
     try {
       const r = await gh('/git/trees/' + BRANCH + '?recursive=1');
       if (r.status === 404 || r.status === 403) throw new Error('norepo');
@@ -1159,6 +1167,7 @@ window.Splash = (() => {
       await pool(Object.keys(I.days), 6, async (d) => { days[d] = await getJSON(I.days[d]); });
       await pool(Object.keys(I.checks), 6, async (d) => { checks[d] = await getJSON(I.checks[d]); });
       S.days = days; S.checks = checks; S.online = true; S.err = ''; S.loaded = true;
+      const late = fresh; fresh = null; late.forEach((x) => landed(...x));
       await idb.put('kv', 'state', { I, plant, gallery, days, checks, at: Date.now() });
     } catch (e) {
       if (e instanceof AuthError) { authFail(); return; }
@@ -1166,7 +1175,7 @@ window.Splash = (() => {
       S.online = false;
       if (!quiet && S.loaded) toast('Нет связи — показываю сохранённое');
     } finally {
-      S.loading = false; setSpin(false);
+      S.loading = false; fresh = null; setSpin(false);
     }
     render();
     flush();
@@ -1178,18 +1187,78 @@ window.Splash = (() => {
   }
 
   // ================= отметки к заданиям =================
-  function checksFor(date) {
-    const q = S.queue.find((x) => x.id === 'checks:' + date);
-    if (q) return q.data;
-    return S.checks[date] || { date, done: {}, note: '' };
+  // В очереди лежат правки человека — edits: { done: { задание: время или null (галочку сняли) }, note }, — а не весь файл.
+  // Перед отправкой они вносятся поверх свежего файла с сервера: отметки с другого устройства не теряются.
+  const emptyChecks = (date) => ({ date, done: {}, note: '' });
+  function withEdits(cur, date, e) {
+    const out = Object.assign(emptyChecks(date), cur, { date }); out.done = Object.assign({}, out.done);
+    for (const [id, at] of Object.entries(e.done || {})) { if (at === null) delete out.done[id]; else out.done[id] = out.done[id] || at; }
+    if (e.note !== undefined) out.note = e.note;
+    return out;
   }
-  async function saveChecks(date, data) {
-    data = Object.assign({}, data, { date, updated: new Date().toISOString() });
-    const item = { id: 'checks:' + date, type: 'json', path: 'checks/' + date + '.json', data, at: Date.now() };
-    await idb.put('queue', item.id, item);
-    const i = S.queue.findIndex((x) => x.id === item.id);
-    if (i >= 0) S.queue[i] = item; else S.queue.push(item);
+  function editsBetween(was, now) {
+    const a = (was && was.done) || {}, b = now.done || {}, e = { done: {} };
+    for (const id in b) if (!a[id]) e.done[id] = b[id];
+    for (const id in a) if (!b[id]) e.done[id] = null;
+    if ((now.note || '') !== ((was && was.note) || '')) e.note = now.note || '';
+    return e;
+  }
+  const unqueue = (q) => { S.queue = S.queue.filter((x) => x !== q); return idb.del('queue', q.id); };
+  const queued = (date) => S.queue.find((x) => x.id === 'checks:' + date);
+  function checksFor(date) {
+    const q = queued(date), cur = S.checks[date];
+    return q ? withEdits(cur, date, q.edits) : cur || emptyChecks(date);
+  }
+  let lastAt = 0;
+  async function saveEdit(date, edit) {
+    const old = queued(date), was = old ? old.edits : {};
+    const edits = Object.assign({}, was, edit, { done: Object.assign({}, was.done, edit.done) });
+    const data = Object.assign(withEdits(S.checks[date], date, edits), { updated: new Date().toISOString() });
+    const item = { id: 'checks:' + date, type: 'json', path: 'checks/' + date + '.json', data, edits, at: lastAt = Math.max(Date.now(), lastAt + 1) };
+    if (old) S.queue[S.queue.indexOf(old)] = item; else S.queue.push(item);
     flushSoon(1500);
+    await idb.put('queue', item.id, item);
+  }
+  // свежий файл отметок с сервера; файла ещё нет — пусто, не скачался — ошибка, а не «пусто»
+  async function readChecks(path) {
+    const sha = await currentSha(path);
+    if (!sha) return { sha, data: null };
+    const c = await idb.get('kv', 'j:' + path);
+    return { sha, data: c && c.sha === sha ? c.data : JSON.parse(await (await blobRaw(sha)).text()) };
+  }
+  async function sendChecks(q) {
+    const date = q.data.date;
+    for (let n = 1; ; n++) {
+      const cur = await readChecks(q.path), data = withEdits(cur.data, date, q.edits), e = editsBetween(cur.data, data);
+      let sha = cur.sha;
+      if (!sha || e.note !== undefined || Object.keys(e.done).length) {
+        data.updated = new Date().toISOString();
+        const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', body: JSON.stringify({ message: 'Отметки ' + date, content: b64utf8(JSON.stringify(data, null, 2) + '\n'), branch: BRANCH, sha: sha || undefined }) });
+        // пока читали и писали, файл изменился — читаем заново и вносим те же правки
+        if ((r.status === 409 || r.status === 422) && n < 6) { await new Promise((res) => setTimeout(res, 250 * n)); continue; }
+        if (!r.ok) throw new Error('put ' + r.status);
+        sha = (await r.json()).content.sha;
+      }
+      landed(q.path, sha, date, data);
+      await idb.put('kv', 'j:' + q.path, { sha, data });
+      const now = queued(date);
+      if (now === q) { await unqueue(q); return; }
+      // пока отправляли, человек отметил ещё что-то: в очереди остаётся только новое
+      const left = { done: {} };
+      for (const id in now.edits.done) if (!(id in q.edits.done) || q.edits.done[id] !== now.edits.done[id]) left.done[id] = now.edits.done[id];
+      if (now.edits.note !== q.edits.note) left.note = now.edits.note;
+      const item = Object.assign({}, now, { edits: left });
+      S.queue[S.queue.indexOf(now)] = item; await idb.put('queue', item.id, item);
+      return;
+    }
+  }
+  // файл лёг на сервер. Идёт загрузка списка — она могла начаться раньше: запомним, чтобы старое не легло поверх нового
+  let fresh = null;
+  function landed(path, sha, date, data) {
+    if (fresh) fresh.push([path, sha, date, data]);
+    if (I) I.sha[path] = sha;
+    if (data) { S.checks[date] = data; if (I) I.checks[date] = path; }
+    else if (I) { const a = I.photos[date] = I.photos[date] || []; if (!a.includes(path)) { a.push(path); a.sort(); } }
   }
 
   // ================= очередь отправки =================
@@ -1198,38 +1267,26 @@ window.Splash = (() => {
   async function flush() {
     if (flushing || !token) return;
     await loadQueue();
+    if (flushing) return;   // пока читали очередь, отправка уже началась
     if (!S.queue.length) { renderNet(); return; }
     flushing = true; renderNet();
     let changed = false;
     try {
-      for (const q of S.queue.slice()) {
+      for (const { id } of S.queue.slice()) {
+        const q = S.queue.find((x) => x.id === id); if (!q) continue;
         if (q.type === 'photo') {
           const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', timeout: 90000, body: JSON.stringify({ message: 'Фото ' + q.path.slice(7), content: await blobB64(q.blob), branch: BRANCH }) });
           if (r.ok) {
             const j = await r.json();
             const sha = j.content && j.content.sha;
-            if (sha && I) {
-              I.sha[q.path] = sha;
-              (I.photos[q.date] = I.photos[q.date] || []).push(q.path); I.photos[q.date].sort();
+            if (sha) {
+              landed(q.path, sha, q.date);
               await idb.put('img', 'f:' + sha, q.blob);
               const t = await idb.get('img', 't:q:' + q.id); if (t) await idb.put('img', 't:' + sha, t);
             }
           } else if (r.status !== 422) throw new Error('put ' + r.status);   // 422 — такой файл уже есть
-          await idb.del('queue', q.id); await idb.del('img', 't:q:' + q.id); changed = true;
-        } else if (q.type === 'json') {
-          const body = (sha) => JSON.stringify({ message: 'Отметки ' + q.path.slice(7, 17), content: b64utf8(JSON.stringify(q.data, null, 2) + '\n'), branch: BRANCH, sha: sha || undefined });
-          let sha = await currentSha(q.path);
-          let r = await gh('/contents/' + encPath(q.path), { method: 'PUT', body: body(sha) });
-          if (r.status === 409 || r.status === 422) { sha = await currentSha(q.path); r = await gh('/contents/' + encPath(q.path), { method: 'PUT', body: body(sha) }); }
-          if (!r.ok) throw new Error('put ' + r.status);
-          const j = await r.json();
-          if (I && j.content) I.sha[q.path] = j.content.sha, I.checks[q.data.date] = q.path;
-          S.checks[q.data.date] = q.data;
-          if (j.content) await idb.put('kv', 'j:' + q.path, { sha: j.content.sha, data: q.data });
-          const now = await idb.get('queue', q.id);
-          if (now && now.at === q.at) await idb.del('queue', q.id);   // пока отправляли, могли отметить ещё что-то
-          changed = true;
-        }
+          await unqueue(q); await idb.del('img', 't:q:' + q.id); changed = true;
+        } else if (q.type === 'json') { await sendChecks(q); changed = true; }
       }
       S.online = true;
     } catch (e) {
@@ -1237,7 +1294,6 @@ window.Splash = (() => {
       S.online = false;
     }
     flushing = false;
-    await loadQueue();
     if (changed && I) await idb.put('kv', 'state', { I, plant: S.plant, gallery: S.gallery, days: S.days, checks: S.checks, at: Date.now() });
     if (changed) renderSoft(); else renderNet();
   }
@@ -1736,11 +1792,10 @@ window.Splash = (() => {
     else if (act === 'toggle' || act === 'expand') {
       const li = t.closest('.task'); const date = t.closest('[data-date]').dataset.date; const id = li.dataset.task;
       if (act === 'expand') { li.classList.toggle('open'); t.setAttribute('aria-expanded', String(li.classList.contains('open'))); return; }
-      const ch = JSON.parse(JSON.stringify(checksFor(date))); ch.done = ch.done || {};
-      if (ch.done[id]) delete ch.done[id]; else ch.done[id] = new Date().toISOString();
-      li.classList.toggle('done', !!ch.done[id]); t.setAttribute('aria-checked', String(!!ch.done[id]));
-      if (ch.done[id] && navigator.vibrate) navigator.vibrate(10);
-      await saveChecks(date, ch);
+      const on = !(checksFor(date).done || {})[id];
+      li.classList.toggle('done', on); t.setAttribute('aria-checked', String(on));
+      if (on && navigator.vibrate) navigator.vibrate(10);
+      await saveEdit(date, { done: { [id]: on ? new Date().toISOString() : null } });
       render();
       updateBadge();
     } else if (act === 'day') { scrolls.diary = window.scrollY; diaryDay = t.dataset.day; render(); window.scrollTo(0, 0); }
@@ -1766,11 +1821,10 @@ window.Splash = (() => {
   document.addEventListener('input', (e) => {
     const d = e.target.dataset && e.target.dataset.note; if (!d) return;
     const val = e.target.value;
-    const ch = JSON.parse(JSON.stringify(checksFor(d))); ch.note = val;
     // сразу в очередь (на устройстве), отправка — с задержкой
     clearTimeout(noteTm[d]);
     const s = $(`[data-saved="${d}"]`); if (s) s.textContent = 'Сохраняю…';
-    noteTm[d] = setTimeout(async () => { delete noteTm[d]; await saveChecks(d, ch); const s2 = $(`[data-saved="${d}"]`); if (s2) s2.textContent = 'Сохранено'; }, 400);
+    noteTm[d] = setTimeout(async () => { delete noteTm[d]; await saveEdit(d, { note: val }); const s2 = $(`[data-saved="${d}"]`); if (s2) s2.textContent = 'Сохранено'; }, 400);
   });
   document.addEventListener('focusout', (e) => {
     if (e.target.matches && e.target.matches('textarea[data-note]') && pendingRender) setTimeout(() => { pendingRender = false; render(); }, 50);
@@ -1788,7 +1842,7 @@ window.Splash = (() => {
       if (!r.ok) throw new Error('repo ' + r.status);
       store.set('token', token);
       $('#tok').blur();
-      lastHtml = ''; tab = 'today'; render(); toast('Готово!'); refresh(); wxFetch(); wxMove();
+      lastHtml = ''; tab = 'today'; await loadCached(); render(); toast('Готово!'); refresh(); wxFetch(); wxMove();
     } catch (e) {
       token = '';
       err.textContent = e instanceof AuthError ? 'Ключ не подошёл. Скопируйте его из заметки целиком.' : 'Нет связи с GitHub. Проверьте интернет и попробуйте ещё раз.';
