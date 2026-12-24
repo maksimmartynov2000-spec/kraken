@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·e4fb56f7">
+<meta name="app-build" content="2026-12-24·e575b5f6">
 <meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1152,6 +1152,7 @@ window.Splash = (() => {
     await loadQueue();
   }
 
+  let againTm = 0;   // скачалось не всё — ещё раз через 15 секунд
   async function refresh(quiet) {
     if (S.loading || !token) return;
     S.loading = true; setSpin(true); fresh = [];
@@ -1163,12 +1164,21 @@ window.Splash = (() => {
       else I = indexTree((await r.json()).tree || []);
       const [plant, gallery] = await Promise.all([getJSON('plant.json'), getJSON('gallery.json')]);
       S.plant = plant; S.gallery = gallery;
-      const days = {}, checks = {};
-      await pool(Object.keys(I.days), 6, async (d) => { days[d] = await getJSON(I.days[d]); });
-      await pool(Object.keys(I.checks), 6, async (d) => { checks[d] = await getJSON(I.checks[d]); });
-      S.days = days; S.checks = checks; S.online = true; S.err = ''; S.loaded = true;
+      // не скачалось — это не «пусто»: остаётся то, что было на устройстве, и видно «Нет связи»
+      const days = {}, checks = {}; let lost = false;
+      const take = (from, to, was) => pool(Object.keys(from), 6, async (d) => {
+        try { to[d] = await getJSON(from[d]); } catch (e) {
+          if (e instanceof AuthError) throw e;
+          if (!(e instanceof SyntaxError)) lost = true;   // SyntaxError — файл пришёл, но испорчен: связь тут ни при чём
+          if (was[d]) to[d] = was[d];
+        }
+      });
+      await take(I.days, days, S.days);
+      await take(I.checks, checks, S.checks);
+      S.days = days; S.checks = checks; S.part = lost; S.online = !lost; S.err = ''; S.loaded = true;
       const late = fresh; fresh = null; late.forEach((x) => landed(...x));
       await idb.put('kv', 'state', { I, plant, gallery, days, checks, at: Date.now() });
+      if (lost) { clearTimeout(againTm); againTm = setTimeout(() => { if (document.visibilityState === 'visible' && !viewerOpen) refresh(true).then(updateBadge); }, 15000); if (!quiet) toast('Нет связи — показываю сохранённое'); }
     } catch (e) {
       if (e instanceof AuthError) { authFail(); return; }
       if (e.message === 'norepo') S.err = 'Ключ работает, но не видит репозиторий kraken-data. Проверьте, что при создании ключа выбран именно он.';
@@ -1288,7 +1298,7 @@ window.Splash = (() => {
           await unqueue(q); await idb.del('img', 't:q:' + q.id); changed = true;
         } else if (q.type === 'json') { await sendChecks(q); changed = true; }
       }
-      S.online = true;
+      S.online = !S.part;
     } catch (e) {
       if (e instanceof AuthError) { flushing = false; authFail(); return; }
       S.online = false;
@@ -2140,7 +2150,7 @@ window.Splash = (() => {
     if (!w || !w.days || !pl || pl.away || !token || !I || !S.online || Date.now() - w.at > 3600000 || Date.now() - store.get('wxSent', 0) < 3 * 3600000) return;
     store.set('wxSent', Date.now());
     try {
-      const path = 'weather.json', today = baliDate(), old = (await getJSON(path).catch(() => null)) || {}, by = {};
+      const path = 'weather.json', today = baliDate(), old = (await getJSON(path).catch((e) => { if (e instanceof SyntaxError) return null; throw e; })) || {}, by = {};
       (old.days || []).forEach((d) => { if (!d.forecast) by[d.date] = d; });
       w.days.forEach((d) => { by[d.date] = Object.assign({ date: d.date, text: wxText(d.code) }, d, d.date >= today ? { forecast: true } : {}); });
       const data = { updated: new Date(w.at).toISOString(), source: 'Open-Meteo: расчёт модели для района, не датчик у Кракена', now: Object.assign({ text: wxText(w.cur.code) }, w.cur), rain24: Math.round(wxRain(w) * 10) / 10, days: Object.values(by).sort((a, b) => a.date < b.date ? -1 : 1).slice(-60) };
