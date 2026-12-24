@@ -4,7 +4,9 @@
 // Запуск: node tools/check.js            — всё (части идут одновременно)
 //         node tools/check.js quick      — только iPhone 15 и iPad Pro 11 стоя
 //         node tools/check.js part=splash — одна часть: app (работа приложения), view (вид), wx (погода и окно), splash (заставка),
-//                                  upd (номер версии, обновление в фоне, переход с версии 11, старые сохранения)
+//                                  upd (номер версии, обновление в фоне, переход с версии 11, старые сохранения),
+//                                  fix (отметки с двух устройств, обрывы связи, очередь, длинный архив, переход с версии 12)
+//         node tools/check.js part=fix --app=../папка — проверить другую копию приложения, например прежнюю версию: новые проверки на ней должны падать
 //         node tools/check.js --data=../kraken-data  — вместо вымышленных данных взять папку (только для своих скриншотов)
 // Скриншоты — в .work/ (в git не попадают).
 const { chromium } = require('playwright');
@@ -14,8 +16,8 @@ const path = require('path');
 const crypto = require('crypto');
 const leaves = require('./leaves.js');
 
-const ROOT = path.resolve(__dirname, '..');
-const WORK = path.join(ROOT, '.work');
+const WORK = path.join(__dirname, '..', '.work');
+const ROOT = path.resolve((process.argv.find((a) => a.startsWith('--app=')) || '').slice(6) || path.join(__dirname, '..'));
 fs.mkdirSync(WORK, { recursive: true });
 const QUICK = process.argv.includes('quick');
 const DATA = (process.argv.find((a) => a.startsWith('--data=')) || '').slice(7);
@@ -23,7 +25,7 @@ const PART = (process.argv.find((a) => a.startsWith('part=')) || '').slice(5);
 const part = (p) => !PART || PART === p;
 if (!PART && !DATA) { // части — отдельными процессами: так быстрее, вывод — по порядку
   const { spawn } = require('child_process');
-  Promise.all(['app', 'view', 'wx', 'splash', 'upd'].map((x) => new Promise((done) => {
+  Promise.all(['app', 'view', 'wx', 'splash', 'upd', 'fix'].map((x) => new Promise((done) => {
     let out = ''; const c = spawn(process.execPath, [__filename, 'part=' + x, ...process.argv.slice(2)], { stdio: ['ignore', 'pipe', 'pipe'] });
     c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => done({ out, code }));
   }))).then((r) => { r.forEach((x) => process.stdout.write(x.out)); const bad = r.filter((x) => x.code).length; console.log(bad ? '\nИТОГ: есть ошибки' : '\nИТОГ: всё прошло. Скриншоты — в .work/'); process.exit(bad ? 1 : 0); });
@@ -78,12 +80,13 @@ async function ghRoute(repo, route) {
   if (p === '/git/trees/main') return send(200, { truncated: false, tree: [...repo.files].map(([path, b]) => ({ path, type: 'blob', sha: gitSha(b), size: b.length })) });
   let m;
   if ((m = p.match(/^\/git\/blobs\/([0-9a-f]+)$/))) {
-    for (const b of repo.files.values()) if (gitSha(b) === m[1]) return send(200, b, 'application/octet-stream');
+    for (const b of [...repo.files.values(), ...(repo.past || [])]) if (gitSha(b) === m[1]) return send(200, b, 'application/octet-stream');
     return send(404, { message: 'Not Found' });
   }
   if ((m = p.match(/^\/contents\/(.+)$/))) {
     const fp = decodeURIComponent(m[1]);
     const cur = repo.files.get(fp);
+    if (req.method() === 'GET' && repo.afterGet) { if (cur) (repo.past = repo.past || []).push(cur); repo.afterGet(fp); }   // «кто-то записал файл сразу после чтения»
     if (req.method() === 'GET') return cur ? send(200, { path: fp, sha: gitSha(cur) }) : send(404, { message: 'Not Found' });
     if (req.method() === 'PUT') {
       const body = JSON.parse(req.postData());
@@ -838,6 +841,208 @@ async function layoutCheck(page, name, w) {
     await fire('push', { data: { json: () => ({ t: 'Кракен: разбор готов', b: 'Заданий: 3', n: 3, g: 'day' }) } });
     await fire('notificationclick', { notification: { close: () => log.push('close') } });
     ok(log.sort().join(' ; ') === ['Кракен: разбор готов|Заданий: 3|day', 'badge 3', 'close', 'focus'].sort().join(' ; '), 'пуш — уведомление и цифра на значке, нажатие открывает приложение');
+  }
+
+  // ---------- отметки, очередь, длинные списки: по проверке на каждую ошибку версии 12 ----------
+  if (!DATA && part('fix')) {
+    const file = `checks/${y}.json`, phone = { viewport: { width: 393, height: 852 } }, note = `[data-note="${y}"]`;
+    const photo = path.join(WORK, 'fix.jpg'); fs.writeFileSync(photo, files[Object.keys(files).find((k) => k.endsWith('.jpg'))]);
+    const set = (r, done, text) => r.files.set(file, Buffer.from(JSON.stringify({ date: y, done, note: text || '' })));
+    const tick = (p, id) => p.click(`[data-task="${id}"] [data-act="toggle"]`);
+    const have = (r) => { const c = r.files.has(file) ? r.json(file) : { done: {} }; return Object.keys(c.done).sort().join(',') + '|' + (c.note || ''); };
+    const open = async (r, opts) => { const x = await newPage(browser, r, { ...phone, ...opts }); await login(x.page, url); await idle(x.page); return x; };
+    const kick = async (p) => { await p.waitForFunction(() => !window.__k.flushing); await p.evaluate(() => window.__k.flush()); };
+    // длинный архив: дней — n, по фото в день (фото одно и то же, пути разные)
+    const archive = (n) => {
+      const a = { ...files }; const jpg = fs.readFileSync(photo), one = JSON.parse(JSON.stringify(files[dayFile]));
+      for (let i = 2; i <= n; i++) { const d = balDate(-i), p = `photos/${d}/100000-ab0c.jpg`; a[p] = Buffer.concat([jpg, Buffer.from(p)]); a[`days/${d}.json`] = { ...one, date: d, marks: { [p]: Object.values(one.marks)[0] }, best: p }; }
+      return a;
+    };
+    const tests = {
+      'Отметки с двух устройств': async (ok) => {
+        const r = makeRepo(files), A = await open(r), B = await open(r);
+        await tick(A.page, 'fan'); await A.page.fill(note, 'с айфона'); await A.page.locator(note).blur();
+        await until(() => have(r) === 'fan|с айфона');
+        await tick(B.page, 'shopping');
+        ok(await until(() => have(r) === 'fan,shopping|с айфона', '', 6000), `iPad открыт давно — отметки и заметка с iPhone целы (${have(r)})`);
+        await idle(B.page);
+        ok(await B.page.$$eval('.task.done', (x) => x.length) === 2 && await B.page.inputValue(note) === 'с айфона', 'и на iPad видно всё');
+        await tick(A.page, 'fan'); // сняли галочку; A не знает про shopping
+        ok(await until(() => have(r) === 'shopping|с айфона', '', 6000), `снятая галочка не вернулась, чужая не пропала (${have(r)})`);
+        const e = Object.keys(r.json(file)).sort().join(); ok(e === 'date,done,note,updated', 'вид файла прежний: ' + e);
+        await A.ctx.close(); await B.ctx.close();
+      },
+      'Очередь без связи и второе устройство': async (ok) => {
+        const r = makeRepo(files); set(r, { fan: '2026-01-01T00:00:00Z' }, 'старая');
+        const A = await open(r); r.offline = true;
+        await tick(A.page, 'fan'); await tick(A.page, 'shopping'); await A.page.waitForTimeout(300);
+        set(r, { fan: '2026-01-01T00:00:00Z', 'photo-scar': 'x' }, 'с iPad');
+        await A.page.reload(); await A.page.waitForSelector('.task'); r.offline = false; await kick(A.page);
+        ok(await until(() => have(r) === 'photo-scar,shopping|с iPad', '', 6000), `снял и поставил без связи, на iPad тоже отмечали — всё на месте (${have(r)})`);
+        await A.ctx.close();
+      },
+      'Файл изменился между чтением и записью': async (ok) => {
+        const r = makeRepo(files); set(r, {}, ''); const A = await open(r); let n = 0;
+        r.afterGet = (p) => { if (p === file && n++ < 2) set(r, { ['x' + n]: 'x', shopping: 'x' }, 'гонка ' + n); };
+        await tick(A.page, 'fan');
+        ok(await until(() => have(r) === 'fan,shopping,x2|гонка 2', '', 8000), `запись повторена поверх нового (${have(r)})`);
+        await A.ctx.close();
+      },
+      'Правка, пока отправляется прежняя': async (ok) => {
+        const r = makeRepo(files), A = await open(r); r.slowPut = 1500;
+        await tick(A.page, 'fan'); await A.page.waitForFunction(() => window.__k.flushing); await A.page.waitForTimeout(400);
+        await tick(A.page, 'fan'); await tick(A.page, 'shopping');
+        ok(await until(() => have(r) === 'shopping|', '', 8000), `галочку сняли во время отправки — снята (${have(r)})`);
+        await A.ctx.close();
+      },
+      'Правка ждёт отправки, а день сменился': async (ok) => {
+        const r = makeRepo(files), A = await newPage(browser, r, phone); await A.page.clock.install({ time: new Date(today + 'T23:58:00+08:00') });
+        await login(A.page, url).catch(() => {}); await A.page.clock.runFor(500); await A.page.waitForSelector('.task'); r.offline = true;
+        set(r, { 'photo-scar': 'x' }, '');
+        await tick(A.page, 'fan'); await A.page.clock.runFor(2000); await A.page.waitForFunction(() => !window.__k.flushing);
+        await A.page.clock.runFor(600000); r.offline = false; await A.page.waitForFunction(() => !window.__k.flushing);
+        A.page.evaluate(() => window.__k.flush()).catch(() => {}); for (let i = 0; i < 20 && have(r) !== 'fan,photo-scar|'; i++) { await A.page.clock.runFor(300); await A.page.waitForTimeout(100); }
+        ok(have(r) === 'fan,photo-scar|' && ![...r.files.keys()].some((k) => k.startsWith('checks/') && k !== file), `отметка легла в свой день (${have(r)})`);
+        await A.ctx.close();
+      },
+      'Обрыв при загрузке': async (ok) => {
+        const r = makeRepo(files); set(r, { fan: 'x' }, 'важная');
+        const A = await newPage(browser, r, phone); let cut = true;
+        const sha = gitSha(r.files.get(file)); await A.ctx.route('**/git/blobs/' + sha, (x) => (cut ? x.abort('connectionreset') : x.fallback()));
+        await login(A.page, url); await A.page.waitForTimeout(400);
+        ok(/Нет связи/.test(await A.page.textContent('#net')), 'отметки не скачались — видно «Нет связи»');
+        await tick(A.page, 'shopping'); await A.page.waitForTimeout(2500);
+        ok(have(r) === 'fan|важная' && await A.page.evaluate(() => window.__k.S.queue.length) === 1, `правка ждёт, файл на сервере не тронут (${have(r)})`);
+        cut = false; await kick(A.page);
+        ok(await until(() => have(r) === 'fan,shopping|важная', '', 5000), `скачалось — правка внесена поверх (${have(r)})`);
+        await idle(A.page); await A.page.evaluate(() => window.__k.refresh(true));
+        const nd = JSON.parse(r.files.get(dayFile)); nd.summary = 'Новый разбор'; r.files.set(dayFile, Buffer.from(JSON.stringify(nd)));
+        const s2 = gitSha(r.files.get(dayFile)); let cut2 = true; await A.ctx.route('**/git/blobs/' + s2, (x) => (cut2 ? x.abort('connectionreset') : x.fallback()));
+        await A.page.evaluate(() => window.__k.refresh(true)); await A.page.waitForTimeout(300);
+        ok((await A.page.$$('.task')).length === 3 && /Нет связи/.test(await A.page.textContent('#net')), 'разбор не скачался — на экране прежний');
+        cut2 = false;
+        ok(await A.page.waitForFunction(() => document.querySelector('main').textContent.includes('Новый разбор'), null, { timeout: 20000 }).then(() => true, () => false), 'сам докачался через 15 секунд');
+        await A.ctx.close();
+      },
+      'Заметка и сразу галочка': async (ok) => {
+        const r = makeRepo(files), A = await open(r);
+        await A.page.focus(note); await A.page.keyboard.type('текст'); await A.page.evaluate(() => document.querySelector('[data-task="fan"] [data-act="toggle"]').click());
+        ok(await until(() => have(r) === 'fan|текст', '', 6000), `сохранились обе (${have(r)})`);
+        ok(await A.page.inputValue(note) === 'текст', 'текст на экране не пропал');
+        await A.ctx.close();
+      },
+      'Заметка и сразу закрыли': async (ok) => {
+        const r = makeRepo(files), A = await open(r);
+        await A.page.focus(note); await A.page.keyboard.type('последние слова'); await A.page.close();
+        const p = await A.ctx.newPage(); await p.goto(url); await p.waitForSelector('.task');
+        ok(await p.inputValue(note) === 'последние слова', 'после запуска заметка целая');
+        ok(await until(() => have(r) === '|последние слова', '', 6000), 'и ушла в kraken-data');
+        await p.waitForTimeout(300); ok(await p.evaluate(() => localStorage.getItem('kraken:draft')) === null, 'черновик убран');
+        // свернули: не ждём 0,4 с
+        await p.focus(note); await p.evaluate(() => { const t = document.activeElement; t.setSelectionRange(t.value.length, t.value.length); }); await p.keyboard.type('!');
+        const saved = await p.evaluate(async () => { Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); await new Promise((x) => setTimeout(x, 120));
+          return new Promise((res) => { const q = indexedDB.open('kraken', 1); q.onsuccess = () => { const g = q.result.transaction('queue').objectStore('queue').getAll(); g.onsuccess = () => res((g.result[0] || { data: {} }).data.note); }; }); });
+        ok(saved === 'последние слова!', 'свернули — заметка сразу в очереди на устройстве');
+        await A.ctx.close();
+      },
+      'Очередь не застревает': async (ok) => {
+        const r = makeRepo(files), A = await open(r); r.slowPut = 2500;
+        await A.page.setInputFiles('#fgal', photo); await A.page.waitForFunction(() => window.__k.flushing); await A.page.waitForTimeout(200);
+        await A.page.setInputFiles('#fgal', photo); await tick(A.page, 'fan');
+        ok(await until(() => r.puts.filter((p) => p.startsWith('photos/')).length === 2 && have(r) === 'fan|', '', 12000), 'второе фото и галочка ушли сразу за первым фото');
+        await idle(A.page); ok(await A.page.$$eval('.grid .tile', (x) => x.length) === 2, 'на экране два фото, без повторов');
+        await A.ctx.close();
+      },
+      'Сервер не принял фото': async (ok) => {
+        const r = makeRepo(files), A = await open(r); let code = 413;
+        await A.ctx.route('**/contents/photos/**', (x) => (x.request().method() === 'PUT' && code ? x.fulfill({ status: code, headers: CORS, body: '{}' }) : x.fallback()));
+        await A.page.setInputFiles('#fgal', photo); await A.page.waitForTimeout(600); await tick(A.page, 'fan');
+        ok(await until(() => have(r) === 'fan|', '', 6000), 'галочка ушла, не дожидаясь фото');
+        const left = () => A.page.evaluate(() => window.__k.S.queue.filter((q) => q.type === 'photo').length);
+        for (code of [413, 422, 403, 500]) { await kick(A.page); await A.page.waitForFunction(() => !window.__k.flushing); ok(await left() === 1, `ответ ${code} — фото остаётся на устройстве`); }
+        code = 0; await kick(A.page); await idle(A.page);
+        ok(r.puts.filter((p) => p.startsWith('photos/')).length === 1 && await left() === 0, 'сервер принял — ушло');
+        // фото записалось, а ответ потерялся: при повторе сервер ответит 422, файл там есть
+        let lose = true; await A.ctx.route('**/contents/photos/**', async (x) => { if (x.request().method() !== 'PUT' || !lose) return x.fallback(); lose = false; const b = JSON.parse(x.request().postData()), fp = decodeURIComponent(new URL(x.request().url()).pathname.split('/contents/')[1]); r.files.set(fp, Buffer.from(b.content, 'base64')); return x.abort('connectionreset'); });
+        await A.page.setInputFiles('#fgal', photo); await until(() => !lose); await kick(A.page); await idle(A.page);
+        ok(await left() === 0 && [...r.files.keys()].filter((k) => k.startsWith('photos/' + today)).length === 2 && await A.page.$$eval('.grid .tile', (x) => x.length) === 2, 'ответ потерялся — после повтора фото одно и видно на экране');
+        await A.ctx.close();
+      },
+      'Смена дня в открытом приложении': async (ok) => {
+        const r = makeRepo(files), A = await newPage(browser, r, phone); await A.page.clock.install({ time: new Date(today + 'T23:59:30+08:00') });
+        await login(A.page, url).catch(() => {}); await A.page.clock.runFor(500); const day = () => A.page.textContent('.st .sub');
+        const a = await day(); await A.page.clock.runFor(35000); const b = await day();
+        ok(a !== b && b.includes('День 3'), `через 5 секунд после полуночи — новый день (${b})`);
+        await A.ctx.close();
+      },
+      'Стёртая копия приложения': async (ok) => {
+        const r = makeRepo(files), A = await newPage(browser, r, { ...phone, serviceWorkers: 'allow' }); await login(A.page, url);
+        await A.page.waitForFunction(() => !!navigator.serviceWorker.controller);
+        const n = () => A.page.evaluate(async () => { let s = 0; for (const k of await caches.keys()) if (k.startsWith('app:/:')) s += (await (await caches.open(k)).keys()).length; return s; });
+        const full = await n(), wipe = (what) => A.page.evaluate(async (w) => { for (const k of await caches.keys()) if (w) await (await caches.open(k)).delete(w); else await caches.delete(k); }, what);
+        await A.page.evaluate(() => caches.open('чужая копия'));
+        for (const what of ['icon-192.png', '']) {
+          await wipe(what); await A.page.goto(url); await A.page.waitForSelector('.task');
+          let m = 0; for (let i = 0; i < 30 && (m = await n()) !== full; i++) await A.page.waitForTimeout(150);
+          ok(m === full, `${what ? 'пропал один файл' : 'пропало всё'} — докачалось само (${m} из ${full})`);
+        }
+        await A.ctx.setOffline(true); ok(await A.page.goto(url, { timeout: 5000 }).then(() => true, () => false), 'и без сети приложение открывается');
+        await A.ctx.close();
+      },
+      'Просмотр ленты': async (ok) => {
+        const A = await open(makeRepo(archive(40))); await A.page.click('[data-tab="gallery"]');
+        await A.page.evaluate(() => document.querySelectorAll('.strip .tile')[10].click()); await A.page.waitForTimeout(1200);
+        const got = () => A.page.evaluate(() => [...document.querySelectorAll('#slides img')].map((i, k) => (i.src ? k : -1)).filter((k) => k >= 0).join());
+        ok(await got() === '9,10,11' && await A.page.textContent('#vcnt') === '11 из 40', `загружены текущее и соседние (${(await got()).slice(0, 40)})`);
+        await A.page.evaluate(() => { const s = document.querySelector('#slides'); s.scrollTo({ left: 12 * s.clientWidth, behavior: 'instant' }); }); await A.page.waitForTimeout(700);
+        ok(await got() === '9,10,11,12,13' && await A.page.evaluate(() => document.querySelectorAll('#slides .slide')[12].querySelector('img').naturalHeight > 0 && !!document.querySelectorAll('#slides .slide')[12].querySelector('svg.mk')), 'листаем — следующие подгружаются, пометки на месте');
+        await A.ctx.close();
+      },
+      'Длинный дневник и коллаж': async (ok) => {
+        const N = 70, r = makeRepo(archive(N)), A = await open(r), p = A.page;
+        const down = async () => { for (let i = 0; i < 40; i++) { const h = await p.evaluate(() => { window.scrollTo(0, 1e6); return document.body.scrollHeight; }); await p.waitForTimeout(120); if (await p.evaluate(() => document.body.scrollHeight) === h) return; } };
+        for (const [tabName, sel, first] of [['diary', '.dcard', 15], ['gallery', '.strip figure', 30]]) {
+          await p.click(`[data-tab="${tabName}"]`); const at0 = await p.evaluate((s) => document.querySelectorAll(s).length, sel);
+          ok(at0 <= first * 2, `${tabName}: сначала только верх (${at0} из ${N})`);
+          await down();
+          const all = await p.$$eval(sel, (x) => x.map((e) => e.dataset.day || e.querySelector('[data-img]').dataset.img.slice(7, 17)));
+          ok(all.length === N && all.every((d, i) => d === balDate(-1 - i)), `${tabName}: до конца — все ${N}, по порядку, без повторов`);
+          await p.evaluate((s) => { document.querySelector(s).__keep = true; }, sel); await p.evaluate(() => window.__k.refresh(true)); await p.waitForTimeout(200);
+          ok(await p.evaluate((s) => document.querySelector(s).__keep === true, sel), `${tabName}: обновление данных экран не перерисовывает`);
+        }
+        await p.click('[data-tab="diary"]'); await p.waitForTimeout(200); await down(); await p.evaluate(() => window.scrollBy(0, -900)); await p.waitForTimeout(200);
+        const y0 = await p.evaluate(() => Math.round(scrollY)); const same = async (what) => { const v = await p.evaluate(() => Math.round(scrollY)); ok(y0 > 5000 && Math.abs(v - y0) < 3, `${what} — то же место (${y0} → ${v})`); };
+        await p.evaluate(() => { [...document.querySelectorAll('.dcard')].find((c) => c.getBoundingClientRect().top > 0).click(); }); await p.waitForTimeout(200);
+        await p.click('[data-act="back"]'); await p.waitForTimeout(200); await same('открыли день и вернулись');
+        await p.click('[data-tab="plant"]'); await p.click('[data-tab="diary"]'); await p.waitForTimeout(200); await same('другая вкладка и назад');
+        ok(p.errs.length === 0, 'без ошибок JS ' + p.errs.join('; '));
+        await A.ctx.close();
+      },
+      'Переход с версии 12 с непустой очередью': async (ok) => {
+        const git = (f) => { try { return require('child_process').execFileSync('git', ['show', '85e040edcdda9cbd6031927adbae951117ccc66d:' + f], { cwd: path.resolve(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 }); } catch (e) { return null; } };
+        const html = git('index.html'), sw = git('sw.js'); if (!html || !sw) { console.log('  – версии 12 нет в истории этой копии репозитория, пропускаю'); return; }
+        const B = '2026-01-01·12121212', N = '2026-01-02·13131313';
+        put(B); fs.writeFileSync(path.join(SITE, 'index.html'), html.toString().replace(RX_META, (_, a) => a + B)); fs.writeFileSync(path.join(SITE, 'sw.js'), sw.toString().replace(RX_BUILD, (_, a) => a + B));
+        const r = makeRepo(files); set(r, { fan: '2026-01-01T00:00:00Z' }, 'старая');
+        const A = await open(r, { serviceWorkers: 'allow' }), p = A.page; await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+        r.offline = true; await p.setInputFiles('#fgal', photo); await tick(p, 'fan'); await tick(p, 'shopping'); await p.waitForTimeout(2200); await p.waitForFunction(() => !window.__k.flushing);
+        ok(await p.evaluate(() => window.__k.S.queue.length) === 2, 'версия 12: фото и отметки ждут связи');
+        set(r, { fan: '2026-01-01T00:00:00Z', 'photo-scar': 'x' }, 'с iPad');
+        put(N); await p.evaluate(() => window.__upd.check()); await p.waitForFunction((n) => window.__upd.found === n, N, { timeout: 8000 });
+        await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }).catch(() => {});
+        ok(await p.waitForFunction((n) => window.__upd && window.__upd.build === n, N, { timeout: 8000 }).then(() => true, () => false), 'обновилось');
+        await p.waitForFunction(() => window.__k.S.queue.length === 2, null, { timeout: 5000 }).catch(() => {});
+        ok(await p.evaluate(() => window.__k.S.queue.length) === 2 && await p.$$eval('.task.done', (x) => x.map((e) => e.dataset.task).join()) === 'shopping', 'очередь цела, на экране — как отметили');
+        r.offline = false; await kick(p); await idle(p);
+        ok(have(r) === 'photo-scar,shopping|с iPad' && r.puts.filter((x) => x.startsWith('photos/')).length === 1, `всё ушло, отметки с iPad целы (${have(r)})`);
+        await A.ctx.close(); put('2026-01-01·aaaaaaaa');
+      },
+    };
+    // по четыре сразу; последняя меняет сайт — после остальных
+    const names = Object.keys(tests), last = names.pop(), res = {};
+    const run = async (n) => { const log = res[n] = []; const say = (c, what) => log.push([c, what]); try { await tests[n](say); } catch (e) { log.push([false, 'сбой проверки: ' + String(e).split('\n')[0]]); } };
+    const q = names.slice(); await Promise.all([1, 2, 3, 4].map(async () => { while (q.length) await run(q.shift()); })); await run(last);
+    for (const n of [...names, last]) { console.log(n + ':'); res[n].forEach((x) => ok(...x)); }
   }
 
   await browser.close();
