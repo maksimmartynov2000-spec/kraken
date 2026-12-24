@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·a9f0ae2c">
+<meta name="app-build" content="2026-12-24·c4d49ee0">
 <meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1573,6 +1573,7 @@ window.Splash = (() => {
 
   function setTab(t) {
     if (t === tab && t === 'diary' && diaryDay) { diaryDay = null; render(); window.scrollTo(0, 0); return; }
+    const x = listNow(); if (moreIO && x && window.scrollY < window.innerHeight) x.L.n = x.L.step;   // ушли с верха списка — в другой раз снова начнём с верха
     scrolls[tab + (diaryDay || '')] = window.scrollY;
     tab = t; try { sessionStorage.setItem(NS + 'tab', t); } catch (e) { /* ничего */ }
     render();
@@ -1653,25 +1654,46 @@ window.Splash = (() => {
     return h;
   }
 
+  // Длинные списки рисуются частями: сначала верх, остальное — когда до конца показанного остаётся полтора экрана.
+  // Лишних элементов в разметке нет: следим за последним показанным.
+  const LIST = { diary: { n: 15, step: 15 } };
+  const moreIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) grow(); }, { rootMargin: '1500px 0px' }) : null;
+  if (!moreIO) Object.values(LIST).forEach((L) => { L.n = Infinity; });
+  const listNow = () => tab === 'diary' && !diaryDay ? { L: LIST.diary, all: allDates(), html: dayCard, last: $$('#main .dcard').pop(), tail: '' } : null;
+  function growWatch() {
+    if (!moreIO) return;
+    moreIO.disconnect();
+    const x = listNow(); if (x && x.last && x.L.n < x.all.length) moreIO.observe(x.last);
+  }
+  function grow() {
+    if (Splash.moving) { Splash.after(grow); return; }
+    const x = listNow(); if (!x || !x.last || x.L.n >= x.all.length) return;
+    const from = x.L.n; x.L.n += x.L.step;
+    const add = x.all.slice(from, x.L.n).map((v, i) => x.html(v, from + i)).join('');
+    x.last.insertAdjacentHTML('afterend', add);
+    lastHtml = lastHtml.slice(0, lastHtml.length - x.tail.length) + add + x.tail;   // на экране то же, что нарисовал бы render()
+    hydrate($('#main')); growWatch();
+  }
+
   function viewDiary() {
     if (diaryDay) return viewDiaryDay(diaryDay);
     let h = header('Дневник', S.plant && S.plant.since ? `С ${ruDay(S.plant.since)}` : '', true) + netLine();
     const dates = allDates();
     if (!dates.length) return h + '<div class="card"><p class="muted">Пока пусто. Здесь будут дни с фото и разборами Claude.</p></div>';
-    h += dates.map((d) => {
-      const day = S.days[d]; const ph = photosOf(d);
-      const n = dayNo(d);
-      const tasks = (day && day.tasks) || [];
-      const done = tasks.filter((t) => (checksFor(d).done || {})[t.id]).length;
-      const gname = group('dthumb-' + d, ph.map((p) => ({ path: p, cap: ruDay(d) })));
-      const show = ph.slice(0, 4);
-      return `<div class="card dcard" data-act="day" data-day="${esc(d)}" role="button" tabindex="0">
-        <div class="dhead"><b>${cap(ruDay(d))}, ${esc(ruWd(d))}</b><span>${n ? 'день ' + n : ''}</span></div>
-        ${day ? `<div class="chip"><span class="dot ${esc(day.status || 'ok')}"></span>${esc(day.statusText || STATUS_TXT[day.status] || '')}${tasks.length ? ` · задания ${done}/${tasks.length}` : ''}</div><div class="dsum">${esc(day.summary || '')}</div>` : '<div class="dsum">Разбора ещё нет</div>'}
-        ${show.length ? `<div class="grid">${show.map((p, i) => tile(p, { group: gname, i, more: i === 3 && ph.length > 4 ? ph.length - 4 : 0 })).join('')}</div>` : ''}
-      </div>`;
-    }).join('');
-    return h;
+    return h + dates.slice(0, LIST.diary.n).map(dayCard).join('');
+  }
+  function dayCard(d) {
+    const day = S.days[d]; const ph = photosOf(d);
+    const n = dayNo(d);
+    const tasks = (day && day.tasks) || [];
+    const done = tasks.filter((t) => (checksFor(d).done || {})[t.id]).length;
+    const gname = group('dthumb-' + d, ph.map((p) => ({ path: p, cap: ruDay(d) })));
+    const show = ph.slice(0, 4);
+    return `<div class="card dcard" data-act="day" data-day="${esc(d)}" role="button" tabindex="0">
+      <div class="dhead"><b>${cap(ruDay(d))}, ${esc(ruWd(d))}</b><span>${n ? 'день ' + n : ''}</span></div>
+      ${day ? `<div class="chip"><span class="dot ${esc(day.status || 'ok')}"></span>${esc(day.statusText || STATUS_TXT[day.status] || '')}${tasks.length ? ` · задания ${done}/${tasks.length}` : ''}</div><div class="dsum">${esc(day.summary || '')}</div>` : '<div class="dsum">Разбора ещё нет</div>'}
+      ${show.length ? `<div class="grid">${show.map((p, i) => tile(p, { group: gname, i, more: i === 3 && ph.length > 4 ? ph.length - 4 : 0 })).join('')}</div>` : ''}
+    </div>`;
   }
 
   function viewDiaryDay(d) {
@@ -1788,7 +1810,7 @@ window.Splash = (() => {
     lastHtml = html;
     main.innerHTML = html; winMount();
     open.forEach((k) => { const [d, id] = k.split('/'); const el = $(`[data-date="${d}"] [data-task="${CSS.escape(id)}"]`); if (el) el.classList.add('open'); });
-    hydrate(main);
+    hydrate(main); growWatch();
   }
   let pendingRender = false;
   // мягкая перерисовка — после отправки, когда человек ничего не трогает
@@ -1977,11 +1999,12 @@ window.Splash = (() => {
   // restore получает данные прежней версии: незнакомое пропускаем.
   const taskKey = (x) => x.closest('[data-date]').dataset.date + '/' + x.dataset.task;
   window.appScreen = {
-    save: () => ({ tab, day: diaryDay, scrolls, ratio: RATIO, tasks: $$('.task.open').map(taskKey), care: $$('.citem').map((x, i) => x.classList.contains('open') ? i : -1).filter((i) => i >= 0) }),
+    save: () => ({ tab, day: diaryDay, scrolls, list: Object.fromEntries(Object.entries(LIST).map(([k, L]) => [k, L.n])), ratio: RATIO, tasks: $$('.task.open').map(taskKey), care: $$('.citem').map((x, i) => x.classList.contains('open') ? i : -1).filter((i) => i >= 0) }),
     restore: async (s) => {
       if (['today', 'diary', 'gallery', 'plant'].includes(s.tab)) tab = s.tab;
       if (tab === 'diary' && /^\d{4}-\d\d-\d\d$/.test(s.day || '')) diaryDay = s.day;
       Object.assign(scrolls, s.scrolls); Object.assign(RATIO, s.ratio);
+      for (const k in LIST) if (s.list && s.list[k] > LIST[k].n) LIST[k].n = s.list[k];
       await booted;      // сохранённое на устройстве уже на экране
       $$('.task').forEach((x) => { if ((s.tasks || []).includes(taskKey(x))) x.classList.add('open'); });
       $$('.citem').forEach((x, i) => { if ((s.care || []).includes(i)) x.classList.add('open'); });
