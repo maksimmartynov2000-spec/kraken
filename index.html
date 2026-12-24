@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·e575b5f6">
+<meta name="app-build" content="2026-12-24·ff669a30">
 <meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1150,6 +1150,7 @@ window.Splash = (() => {
     const c = await idb.get('kv', 'state');
     if (c) { I = c.I; S.plant = c.plant; S.gallery = c.gallery; S.days = c.days || {}; S.checks = c.checks || {}; S.loaded = true; }
     await loadQueue();
+    await noteRestore();
   }
 
   let againTm = 0;   // скачалось не всё — ещё раз через 15 секунд
@@ -1802,6 +1803,7 @@ window.Splash = (() => {
     else if (act === 'toggle' || act === 'expand') {
       const li = t.closest('.task'); const date = t.closest('[data-date]').dataset.date; const id = li.dataset.task;
       if (act === 'expand') { li.classList.toggle('open'); t.setAttribute('aria-expanded', String(li.classList.contains('open'))); return; }
+      noteSaveAll();
       const on = !(checksFor(date).done || {})[id];
       li.classList.toggle('done', on); t.setAttribute('aria-checked', String(on));
       if (on && navigator.vibrate) navigator.vibrate(10);
@@ -1826,18 +1828,32 @@ window.Splash = (() => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.dcard')) { e.preventDefault(); e.target.click(); }
   });
 
-  // заметка: сохраняется сразу на устройстве и через пару секунд уходит в GitHub
-  const noteTm = {};
+  // Заметка: каждая буква — сразу в черновик на устройстве (kraken:draft), через 0,4 с — в очередь, потом в GitHub.
+  // Свернули, закрыли, ушли из поля — в очередь без ожидания. Закрылось раньше — черновик подхватится при запуске.
+  const noteTm = {}, notePend = {};
+  const draft = (d, val) => { const all = store.get('draft', {}); if (val === undefined) delete all[d]; else all[d] = val; if (Object.keys(all).length) store.set('draft', all); else store.del('draft'); };
+  async function noteSave(d) {
+    clearTimeout(noteTm[d]); delete noteTm[d];
+    const val = notePend[d]; if (val === undefined) return;
+    delete notePend[d];
+    await saveEdit(d, { note: val });
+    if (notePend[d] !== undefined) return;   // уже пишут дальше
+    draft(d); const s = $(`[data-saved="${d}"]`); if (s) s.textContent = 'Сохранено';
+  }
+  const noteSaveAll = () => Object.keys(notePend).forEach(noteSave);
+  async function noteRestore() { for (const [d, val] of Object.entries(store.get('draft', {}))) { await saveEdit(d, { note: val }); draft(d); } }
   document.addEventListener('input', (e) => {
     const d = e.target.dataset && e.target.dataset.note; if (!d) return;
-    const val = e.target.value;
-    // сразу в очередь (на устройстве), отправка — с задержкой
-    clearTimeout(noteTm[d]);
+    notePend[d] = e.target.value; draft(d, e.target.value);
     const s = $(`[data-saved="${d}"]`); if (s) s.textContent = 'Сохраняю…';
-    noteTm[d] = setTimeout(async () => { delete noteTm[d]; await saveEdit(d, { note: val }); const s2 = $(`[data-saved="${d}"]`); if (s2) s2.textContent = 'Сохранено'; }, 400);
+    clearTimeout(noteTm[d]); noteTm[d] = setTimeout(() => noteSave(d), 400);
   });
+  window.addEventListener('pagehide', noteSaveAll);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') noteSaveAll(); });
   document.addEventListener('focusout', (e) => {
-    if (e.target.matches && e.target.matches('textarea[data-note]') && pendingRender) setTimeout(() => { pendingRender = false; render(); }, 50);
+    if (!e.target.matches || !e.target.matches('textarea[data-note]')) return;
+    noteSaveAll();
+    if (pendingRender) setTimeout(() => { pendingRender = false; render(); }, 50);
   });
 
   async function login() {
