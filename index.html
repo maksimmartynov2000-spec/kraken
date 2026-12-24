@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·c4d49ee0">
+<meta name="app-build" content="2026-12-24·e4ae60b8">
 <meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1656,10 +1656,11 @@ window.Splash = (() => {
 
   // Длинные списки рисуются частями: сначала верх, остальное — когда до конца показанного остаётся полтора экрана.
   // Лишних элементов в разметке нет: следим за последним показанным.
-  const LIST = { diary: { n: 15, step: 15 } };
+  const LIST = { diary: { n: 15, step: 15 }, strip: { n: 30, step: 30 } };
   const moreIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) grow(); }, { rootMargin: '1500px 0px' }) : null;
   if (!moreIO) Object.values(LIST).forEach((L) => { L.n = Infinity; });
-  const listNow = () => tab === 'diary' && !diaryDay ? { L: LIST.diary, all: allDates(), html: dayCard, last: $$('#main .dcard').pop(), tail: '' } : null;
+  const listNow = () => tab === 'diary' && !diaryDay ? { L: LIST.diary, all: allDates(), html: dayCard, last: $$('#main .dcard').pop(), tail: '' }
+    : tab === 'gallery' ? { L: LIST.strip, all: stripAll, html: stripFig, last: $$('#main .strip figure').pop(), tail: '</div></div>' } : null;
   function growWatch() {
     if (!moreIO) return;
     moreIO.disconnect();
@@ -1715,6 +1716,8 @@ window.Splash = (() => {
     if (day && day.best && I && I.sha[day.best]) return day.best;
     return ph[0] || null;
   }
+  let stripAll = [];
+  const stripFig = (x, i) => `<figure>${tile(x.p, { group: 'strip', i })}<figcaption>${esc(ruShort(x.d))}</figcaption></figure>`;
   function viewGallery() {
     let h = header('Коллаж', 'Как меняется Кракен', true) + netLine();
     const g = S.gallery || {};
@@ -1739,9 +1742,9 @@ window.Splash = (() => {
       h += `<div class="sec">Лучшие кадры <small>· выбирает Claude</small></div><div class="card"><div class="mosaic">${picks.map((p, i) => tile(p.path, { group: gp, i })).join('')}</div>
         <div style="height:14px"></div><button type="button" class="btn soft wide" data-act="collage">${ICON.share}Поделиться коллажем</button></div>`;
     }
-    const strip = dates.slice().reverse().map((d) => ({ d, p: bestOf(d) })).filter((x) => x.p);
-    const gs = group('strip', strip.map((x) => ({ path: x.p, cap: ruDay(x.d) })));
-    h += `<div class="sec">По дням</div><div class="card"><div class="strip">${strip.map((x, i) => `<figure>${tile(x.p, { group: gs, i })}<figcaption>${esc(ruShort(x.d))}</figcaption></figure>`).join('')}</div></div>`;
+    const strip = stripAll = dates.slice().reverse().map((d) => ({ d, p: bestOf(d) })).filter((x) => x.p);
+    group('strip', strip.map((x) => ({ path: x.p, cap: ruDay(x.d) })));
+    h += `<div class="sec">По дням</div><div class="card"><div class="strip">${strip.slice(0, LIST.strip.n).map(stripFig).join('')}</div></div>`;
     return h;
   }
 
