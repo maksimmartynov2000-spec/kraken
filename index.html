@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·99ef8136">
+<meta name="app-build" content="2026-12-24·a9f0ae2c">
 <meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1423,9 +1423,13 @@ window.Splash = (() => {
 
   // ================= пометки на фото =================
   const TONE = { warn: '#ff9f0a', bad: '#ff453a', info: '#0a84ff', ok: '#30b158' };
+  let mkDays = null, mkBy = {};   // фото → пометки из самого свежего разбора; пересчитывается, когда пришли новые разборы
   function marksOf(path) {
-    for (const d of Object.keys(S.days).sort().reverse()) { const m = S.days[d] && S.days[d].marks; if (m && m[path] && m[path].length) return m[path]; }
-    return null;
+    if (mkDays !== S.days) {
+      mkDays = S.days; mkBy = {};
+      for (const d of Object.keys(S.days).sort()) { const m = (S.days[d] && S.days[d].marks) || {}; for (const p in m) if (m[p] && m[p].length) mkBy[p] = m[p]; }
+    }
+    return mkBy[path] || null;
   }
   function drawMarks(el, img) {
     const marks = marksOf(el.dataset.img); if (!marks) return;
@@ -1895,10 +1899,12 @@ window.Splash = (() => {
     }).join('');
     v.classList.add('on');
     document.body.style.overflow = 'hidden';
-    const cnt = () => { const k = Math.round(sl.scrollLeft / (sl.clientWidth || 1)); $('#vcnt').textContent = list.length > 1 ? (k + 1) + ' из ' + list.length : ''; };
+    // грузим то, что на экране, и соседние: в ленте «По дням» фото сотни
+    const pics = $$('.slide [data-img]', sl), near = (k) => { for (let n = k - 1; n <= k + 1; n++) if (pics[n] && !pics[n].dataset.h) { pics[n].dataset.h = '1'; hydrateOne(pics[n]); } };
+    const cnt = () => { const k = Math.round(sl.scrollLeft / (sl.clientWidth || 1)); near(k); $('#vcnt').textContent = list.length > 1 ? (k + 1) + ' из ' + list.length : ''; };
+    near(i);
     sl.onscroll = cnt;
     requestAnimationFrame(() => { sl.scrollLeft = i * sl.clientWidth; cnt(); });
-    $$('.slide [data-img]', sl).forEach((el) => hydrateOne(el));
     $('#vmarks').textContent = v.classList.contains('nomk') ? 'Пометки: выкл' : 'Пометки: вкл';
     $('#vmarks').hidden = !list.some((x) => !x.path.startsWith('q:') && marksOf(x.path));
   }
