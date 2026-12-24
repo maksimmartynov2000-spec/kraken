@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·ff669a30">
+<meta name="app-build" content="2026-12-24·10542be6">
 <meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1283,8 +1283,10 @@ window.Splash = (() => {
     flushing = true; renderNet();
     let changed = false;
     try {
-      for (const { id } of S.queue.slice()) {
-        const q = S.queue.find((x) => x.id === id); if (!q) continue;
+      // добавили или отметили что-то, пока отправляли, — уходит этим же заходом
+      const tried = new Set(), key = (x) => x.id + '@' + x.at;
+      for (let q; (q = S.queue.find((x) => !tried.has(key(x)))); ) {
+        tried.add(key(q));
         if (q.type === 'photo') {
           const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', timeout: 90000, body: JSON.stringify({ message: 'Фото ' + q.path.slice(7), content: await blobB64(q.blob), branch: BRANCH }) });
           if (r.ok) {
