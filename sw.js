@@ -3,8 +3,9 @@
 // - У каждой версии своя копия файлов. Метку версии сюда и в index.html ставит tools/stamp.py, она одна и та же.
 // - Новая копия принимается только целиком и только если страница в ней — той же версии: сразу после выкладки серверы
 //   несколько минут отдают то новые файлы, то прежние. Не сошлось — работает прежняя копия, попробуем в следующий раз.
+// - Копию на устройстве стёрли (целиком или частично) — при открытии с интернетом она докачивается сама (repair).
 // - Когда новая версия включена, страница узнаёт об этом по событию controllerchange (блок «обновление в фоне» в index.html).
-const BUILD = '2026-12-24·46bfa242';
+const BUILD = '2026-12-24·e4ae60b8';
 // Все файлы сайта, кроме самого sw.js. './' — это index.html. Добавили картинку — впишите сюда.
 const FILES = ['./', 'manifest.webmanifest', 'touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
@@ -35,6 +36,17 @@ async function install() {
   }
   await self.skipWaiting();
 }
+// Каких-то файлов своей версии на устройстве нет — докачиваем. Сначала страница: если на сайте уже другая версия,
+// load остановится на сверке меток и ничего не запишет. Нет связи — тоже ничего страшного: попробуем при следующем открытии.
+let repairing = null;
+async function repair() {
+  const cache = await caches.open(CACHE);
+  const have = await Promise.all([...URLS].map((u) => cache.match(u)));
+  const lost = [...URLS].filter((u, i) => !have[i]);
+  if (!lost.length) return;
+  await load(cache, HOME);
+  await Promise.all(lost.filter((u) => u !== HOME).map((u) => load(cache, u)));
+}
 self.addEventListener('install', (e) => e.waitUntil(install()));
 self.addEventListener('activate', (e) => {
   // удаляем только свои прежние копии (kraken-v2 — так они назывались до версии 12); чужие не трогаем
@@ -54,7 +66,12 @@ self.addEventListener('fetch', (e) => {
   let url = u.origin + u.pathname;
   if (url === HOME + 'index.html') url = HOME;
   if (!URLS.has(url)) return; // не наш файл — из сети
-  e.respondWith(caches.open(CACHE).then((c) => c.match(url)).then((r) => r || fetch(req)));
+  const answer = caches.open(CACHE).then((c) => c.match(url)).catch(() => null).then((r) => r || fetch(req));
+  e.respondWith(answer);
+  // приложение открыли: сначала отдаём страницу, потом проверяем, цела ли копия, — открытие не ждёт
+  if (req.mode === 'navigate' && url === HOME) {
+    e.waitUntil(answer.catch(() => {}).then(() => (repairing = repairing || repair().catch(() => {}).then(() => { repairing = null; }))));
+  }
 });
 
 // уведомление: {t: заголовок, b: текст, n: цифра на иконке, g: метка (новое с той же меткой заменяет старое)}

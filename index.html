@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·46bfa242">
-<meta name="app-version" content="12">
+<meta name="app-build" content="2026-12-24·e4ae60b8">
+<meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5ebdc" media="(prefers-color-scheme: light)">
@@ -1101,7 +1101,7 @@ window.Splash = (() => {
   const blobB64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
   async function blobRaw(sha) {
     const r = await gh('/git/blobs/' + sha, { accept: 'application/vnd.github.raw+json' });
-    if (!r.ok) throw new Error('blob ' + r.status);
+    if (!r.ok) throw new Refused('blob ' + r.status);
     return r.blob();
   }
 
@@ -1135,18 +1135,28 @@ window.Splash = (() => {
     return data;
   }
 
-  async function loadQueue() { S.queue = (await idb.all('queue')) || []; S.queue.sort((a, b) => a.at - b.at); }
+  // очередь читается с устройства один раз, дальше главная — та, что в памяти: каждое изменение сразу пишется и на устройство
+  let queueLoad = null;
+  const loadQueue = () => queueLoad || (queueLoad = (async () => {
+    const old = (await idb.all('queue')) || [];
+    for (const q of old) {   // до версии 13 в очереди лежал весь файл отметок, а не правки: восстанавливаем, что поменял человек
+      if (q.type === 'json' && !q.edits) { q.edits = editsBetween(S.checks[q.data.date], q.data); await idb.put('queue', q.id, q); }
+    }
+    S.queue = old.filter((q) => !S.queue.some((x) => x.id === q.id)).concat(S.queue).sort((a, b) => a.at - b.at);
+  })());
 
   // сначала — сохранённое на устройстве, потом — свежее из GitHub
   async function loadCached() {
     const c = await idb.get('kv', 'state');
     if (c) { I = c.I; S.plant = c.plant; S.gallery = c.gallery; S.days = c.days || {}; S.checks = c.checks || {}; S.loaded = true; }
     await loadQueue();
+    await noteRestore();
   }
 
+  let againTm = 0;   // скачалось не всё — ещё раз через 15 секунд
   async function refresh(quiet) {
     if (S.loading || !token) return;
-    S.loading = true; setSpin(true);
+    S.loading = true; setSpin(true); fresh = [];
     try {
       const r = await gh('/git/trees/' + BRANCH + '?recursive=1');
       if (r.status === 404 || r.status === 403) throw new Error('norepo');
@@ -1155,18 +1165,28 @@ window.Splash = (() => {
       else I = indexTree((await r.json()).tree || []);
       const [plant, gallery] = await Promise.all([getJSON('plant.json'), getJSON('gallery.json')]);
       S.plant = plant; S.gallery = gallery;
-      const days = {}, checks = {};
-      await pool(Object.keys(I.days), 6, async (d) => { days[d] = await getJSON(I.days[d]); });
-      await pool(Object.keys(I.checks), 6, async (d) => { checks[d] = await getJSON(I.checks[d]); });
-      S.days = days; S.checks = checks; S.online = true; S.err = ''; S.loaded = true;
+      // не скачалось — это не «пусто»: остаётся то, что было на устройстве, и видно «Нет связи»
+      const days = {}, checks = {}; let lost = false;
+      const take = (from, to, was) => pool(Object.keys(from), 6, async (d) => {
+        try { to[d] = await getJSON(from[d]); } catch (e) {
+          if (e instanceof AuthError) throw e;
+          if (!(e instanceof SyntaxError)) lost = true;   // SyntaxError — файл пришёл, но испорчен: связь тут ни при чём
+          if (was[d]) to[d] = was[d];
+        }
+      });
+      await take(I.days, days, S.days);
+      await take(I.checks, checks, S.checks);
+      S.days = days; S.checks = checks; S.part = lost; S.online = !lost; S.err = ''; S.loaded = true;
+      const late = fresh; fresh = null; late.forEach((x) => landed(...x));
       await idb.put('kv', 'state', { I, plant, gallery, days, checks, at: Date.now() });
+      if (lost) { clearTimeout(againTm); againTm = setTimeout(() => { if (document.visibilityState === 'visible' && !viewerOpen) refresh(true).then(updateBadge); }, 15000); if (!quiet) toast('Нет связи — показываю сохранённое'); }
     } catch (e) {
       if (e instanceof AuthError) { authFail(); return; }
       if (e.message === 'norepo') S.err = 'Ключ работает, но не видит репозиторий kraken-data. Проверьте, что при создании ключа выбран именно он.';
       S.online = false;
       if (!quiet && S.loaded) toast('Нет связи — показываю сохранённое');
     } finally {
-      S.loading = false; setSpin(false);
+      S.loading = false; fresh = null; setSpin(false);
     }
     render();
     flush();
@@ -1178,73 +1198,122 @@ window.Splash = (() => {
   }
 
   // ================= отметки к заданиям =================
-  function checksFor(date) {
-    const q = S.queue.find((x) => x.id === 'checks:' + date);
-    if (q) return q.data;
-    return S.checks[date] || { date, done: {}, note: '' };
+  // В очереди лежат правки человека — edits: { done: { задание: время или null (галочку сняли) }, note }, — а не весь файл.
+  // Перед отправкой они вносятся поверх свежего файла с сервера: отметки с другого устройства не теряются.
+  const emptyChecks = (date) => ({ date, done: {}, note: '' });
+  function withEdits(cur, date, e) {
+    const out = Object.assign(emptyChecks(date), cur, { date }); out.done = Object.assign({}, out.done);
+    for (const [id, at] of Object.entries(e.done || {})) { if (at === null) delete out.done[id]; else out.done[id] = out.done[id] || at; }
+    if (e.note !== undefined) out.note = e.note;
+    return out;
   }
-  async function saveChecks(date, data) {
-    data = Object.assign({}, data, { date, updated: new Date().toISOString() });
-    const item = { id: 'checks:' + date, type: 'json', path: 'checks/' + date + '.json', data, at: Date.now() };
-    await idb.put('queue', item.id, item);
-    const i = S.queue.findIndex((x) => x.id === item.id);
-    if (i >= 0) S.queue[i] = item; else S.queue.push(item);
+  function editsBetween(was, now) {
+    const a = (was && was.done) || {}, b = now.done || {}, e = { done: {} };
+    for (const id in b) if (!a[id]) e.done[id] = b[id];
+    for (const id in a) if (!b[id]) e.done[id] = null;
+    if ((now.note || '') !== ((was && was.note) || '')) e.note = now.note || '';
+    return e;
+  }
+  const unqueue = (q) => { S.queue = S.queue.filter((x) => x !== q); return idb.del('queue', q.id); };
+  const queued = (date) => S.queue.find((x) => x.id === 'checks:' + date);
+  function checksFor(date) {
+    const q = queued(date), cur = S.checks[date];
+    return q ? withEdits(cur, date, q.edits) : cur || emptyChecks(date);
+  }
+  let lastAt = 0;
+  async function saveEdit(date, edit) {
+    const old = queued(date), was = old ? old.edits : {};
+    const edits = Object.assign({}, was, edit, { done: Object.assign({}, was.done, edit.done) });
+    const data = Object.assign(withEdits(S.checks[date], date, edits), { updated: new Date().toISOString() });
+    const item = { id: 'checks:' + date, type: 'json', path: 'checks/' + date + '.json', data, edits, at: lastAt = Math.max(Date.now(), lastAt + 1) };
+    if (old) S.queue[S.queue.indexOf(old)] = item; else S.queue.push(item);
     flushSoon(1500);
+    await idb.put('queue', item.id, item);
+  }
+  // свежий файл отметок с сервера; файла ещё нет — пусто, не скачался — ошибка, а не «пусто»
+  async function readChecks(path) {
+    const sha = await currentSha(path);
+    if (!sha) return { sha, data: null };
+    const c = await idb.get('kv', 'j:' + path);
+    return { sha, data: c && c.sha === sha ? c.data : JSON.parse(await (await blobRaw(sha)).text()) };
+  }
+  async function sendChecks(q) {
+    const date = q.data.date;
+    for (let n = 1; ; n++) {
+      const cur = await readChecks(q.path), data = withEdits(cur.data, date, q.edits), e = editsBetween(cur.data, data);
+      let sha = cur.sha;
+      if (!sha || e.note !== undefined || Object.keys(e.done).length) {
+        data.updated = new Date().toISOString();
+        const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', body: JSON.stringify({ message: 'Отметки ' + date, content: b64utf8(JSON.stringify(data, null, 2) + '\n'), branch: BRANCH, sha: sha || undefined }) });
+        // пока читали и писали, файл изменился — читаем заново и вносим те же правки
+        if ((r.status === 409 || r.status === 422) && n < 6) { await new Promise((res) => setTimeout(res, 250 * n)); continue; }
+        if (!r.ok) throw new Refused('put ' + r.status);
+        sha = (await r.json()).content.sha;
+      }
+      landed(q.path, sha, date, data);
+      await idb.put('kv', 'j:' + q.path, { sha, data });
+      const now = queued(date);
+      if (now === q) { await unqueue(q); return; }
+      // пока отправляли, человек отметил ещё что-то: в очереди остаётся только новое
+      const left = { done: {} };
+      for (const id in now.edits.done) if (!(id in q.edits.done) || q.edits.done[id] !== now.edits.done[id]) left.done[id] = now.edits.done[id];
+      if (now.edits.note !== q.edits.note) left.note = now.edits.note;
+      const item = Object.assign({}, now, { edits: left });
+      S.queue[S.queue.indexOf(now)] = item; await idb.put('queue', item.id, item);
+      return;
+    }
+  }
+  // файл лёг на сервер. Идёт загрузка списка — она могла начаться раньше: запомним, чтобы старое не легло поверх нового
+  let fresh = null;
+  function landed(path, sha, date, data) {
+    if (fresh) fresh.push([path, sha, date, data]);
+    if (I) I.sha[path] = sha;
+    if (data) { S.checks[date] = data; if (I) I.checks[date] = path; }
+    else if (I) { const a = I.photos[date] = I.photos[date] || []; if (!a.includes(path)) { a.push(path); a.sort(); } }
   }
 
   // ================= очередь отправки =================
+  class Refused extends Error {}   // сервер ответил отказом: это остаётся в очереди, остальное отправляем дальше
   let flushing = false, flushTm = 0;
   const flushSoon = (ms) => { clearTimeout(flushTm); flushTm = setTimeout(flush, ms || 300); };
+  async function sendPhoto(q) {
+    const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', timeout: 90000, body: JSON.stringify({ message: 'Фото ' + q.path.slice(7), content: await blobB64(q.blob), branch: BRANCH }) });
+    // фото уходит с устройства, только когда сервер его подтвердил. 422 — возможно, оно там уже есть: спрашиваем
+    const sha = r.ok ? ((await r.json()).content || {}).sha : r.status === 422 ? await currentSha(q.path) : null;
+    if (!sha) throw new Refused('put ' + r.status);
+    landed(q.path, sha, q.date);
+    await idb.put('img', 'f:' + sha, q.blob);
+    const t = await idb.get('img', 't:q:' + q.id); if (t) await idb.put('img', 't:' + sha, t);
+    await unqueue(q); await idb.del('img', 't:q:' + q.id);
+  }
   async function flush() {
     if (flushing || !token) return;
     await loadQueue();
+    if (flushing) return;   // пока читали очередь, отправка уже началась
     if (!S.queue.length) { renderNet(); return; }
     flushing = true; renderNet();
-    let changed = false;
+    let changed = false, refused = false;
     try {
-      for (const q of S.queue.slice()) {
-        if (q.type === 'photo') {
-          const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', timeout: 90000, body: JSON.stringify({ message: 'Фото ' + q.path.slice(7), content: await blobB64(q.blob), branch: BRANCH }) });
-          if (r.ok) {
-            const j = await r.json();
-            const sha = j.content && j.content.sha;
-            if (sha && I) {
-              I.sha[q.path] = sha;
-              (I.photos[q.date] = I.photos[q.date] || []).push(q.path); I.photos[q.date].sort();
-              await idb.put('img', 'f:' + sha, q.blob);
-              const t = await idb.get('img', 't:q:' + q.id); if (t) await idb.put('img', 't:' + sha, t);
-            }
-          } else if (r.status !== 422) throw new Error('put ' + r.status);   // 422 — такой файл уже есть
-          await idb.del('queue', q.id); await idb.del('img', 't:q:' + q.id); changed = true;
-        } else if (q.type === 'json') {
-          const body = (sha) => JSON.stringify({ message: 'Отметки ' + q.path.slice(7, 17), content: b64utf8(JSON.stringify(q.data, null, 2) + '\n'), branch: BRANCH, sha: sha || undefined });
-          let sha = await currentSha(q.path);
-          let r = await gh('/contents/' + encPath(q.path), { method: 'PUT', body: body(sha) });
-          if (r.status === 409 || r.status === 422) { sha = await currentSha(q.path); r = await gh('/contents/' + encPath(q.path), { method: 'PUT', body: body(sha) }); }
-          if (!r.ok) throw new Error('put ' + r.status);
-          const j = await r.json();
-          if (I && j.content) I.sha[q.path] = j.content.sha, I.checks[q.data.date] = q.path;
-          S.checks[q.data.date] = q.data;
-          if (j.content) await idb.put('kv', 'j:' + q.path, { sha: j.content.sha, data: q.data });
-          const now = await idb.get('queue', q.id);
-          if (now && now.at === q.at) await idb.del('queue', q.id);   // пока отправляли, могли отметить ещё что-то
-          changed = true;
-        }
+      // добавили или отметили что-то, пока отправляли, — уходит этим же заходом
+      const tried = new Set(), key = (x) => x.id + '@' + x.at;
+      for (let q; (q = S.queue.find((x) => !tried.has(key(x)))); ) {
+        tried.add(key(q));
+        try { await (q.type === 'photo' ? sendPhoto(q) : sendChecks(q)); changed = true; }
+        catch (e) { if (!(e instanceof Refused || e instanceof SyntaxError)) throw e; refused = true; }
       }
-      S.online = true;
+      S.online = !S.part && !refused;
     } catch (e) {
       if (e instanceof AuthError) { flushing = false; authFail(); return; }
       S.online = false;
     }
     flushing = false;
-    await loadQueue();
     if (changed && I) await idb.put('kv', 'state', { I, plant: S.plant, gallery: S.gallery, days: S.days, checks: S.checks, at: Date.now() });
     if (changed) renderSoft(); else renderNet();
   }
   async function currentSha(path) {
     const r = await gh('/contents/' + encPath(path) + '?ref=' + BRANCH);
     if (r.status === 404) return null;
-    if (!r.ok) throw new Error('sha ' + r.status);
+    if (!r.ok) throw new Refused('sha ' + r.status);
     return (await r.json()).sha;
   }
 
@@ -1354,9 +1423,13 @@ window.Splash = (() => {
 
   // ================= пометки на фото =================
   const TONE = { warn: '#ff9f0a', bad: '#ff453a', info: '#0a84ff', ok: '#30b158' };
+  let mkDays = null, mkBy = {};   // фото → пометки из самого свежего разбора; пересчитывается, когда пришли новые разборы
   function marksOf(path) {
-    for (const d of Object.keys(S.days).sort().reverse()) { const m = S.days[d] && S.days[d].marks; if (m && m[path] && m[path].length) return m[path]; }
-    return null;
+    if (mkDays !== S.days) {
+      mkDays = S.days; mkBy = {};
+      for (const d of Object.keys(S.days).sort()) { const m = (S.days[d] && S.days[d].marks) || {}; for (const p in m) if (m[p] && m[p].length) mkBy[p] = m[p]; }
+    }
+    return mkBy[path] || null;
   }
   function drawMarks(el, img) {
     const marks = marksOf(el.dataset.img); if (!marks) return;
@@ -1500,6 +1573,7 @@ window.Splash = (() => {
 
   function setTab(t) {
     if (t === tab && t === 'diary' && diaryDay) { diaryDay = null; render(); window.scrollTo(0, 0); return; }
+    const x = listNow(); if (moreIO && x && window.scrollY < window.innerHeight) x.L.n = x.L.step;   // ушли с верха списка — в другой раз снова начнём с верха
     scrolls[tab + (diaryDay || '')] = window.scrollY;
     tab = t; try { sessionStorage.setItem(NS + 'tab', t); } catch (e) { /* ничего */ }
     render();
@@ -1580,25 +1654,47 @@ window.Splash = (() => {
     return h;
   }
 
+  // Длинные списки рисуются частями: сначала верх, остальное — когда до конца показанного остаётся полтора экрана.
+  // Лишних элементов в разметке нет: следим за последним показанным.
+  const LIST = { diary: { n: 15, step: 15 }, strip: { n: 30, step: 30 } };
+  const moreIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) grow(); }, { rootMargin: '1500px 0px' }) : null;
+  if (!moreIO) Object.values(LIST).forEach((L) => { L.n = Infinity; });
+  const listNow = () => tab === 'diary' && !diaryDay ? { L: LIST.diary, all: allDates(), html: dayCard, last: $$('#main .dcard').pop(), tail: '' }
+    : tab === 'gallery' ? { L: LIST.strip, all: stripAll, html: stripFig, last: $$('#main .strip figure').pop(), tail: '</div></div>' } : null;
+  function growWatch() {
+    if (!moreIO) return;
+    moreIO.disconnect();
+    const x = listNow(); if (x && x.last && x.L.n < x.all.length) moreIO.observe(x.last);
+  }
+  function grow() {
+    if (Splash.moving) { Splash.after(grow); return; }
+    const x = listNow(); if (!x || !x.last || x.L.n >= x.all.length) return;
+    const from = x.L.n; x.L.n += x.L.step;
+    const add = x.all.slice(from, x.L.n).map((v, i) => x.html(v, from + i)).join('');
+    x.last.insertAdjacentHTML('afterend', add);
+    lastHtml = lastHtml.slice(0, lastHtml.length - x.tail.length) + add + x.tail;   // на экране то же, что нарисовал бы render()
+    hydrate($('#main')); growWatch();
+  }
+
   function viewDiary() {
     if (diaryDay) return viewDiaryDay(diaryDay);
     let h = header('Дневник', S.plant && S.plant.since ? `С ${ruDay(S.plant.since)}` : '', true) + netLine();
     const dates = allDates();
     if (!dates.length) return h + '<div class="card"><p class="muted">Пока пусто. Здесь будут дни с фото и разборами Claude.</p></div>';
-    h += dates.map((d) => {
-      const day = S.days[d]; const ph = photosOf(d);
-      const n = dayNo(d);
-      const tasks = (day && day.tasks) || [];
-      const done = tasks.filter((t) => (checksFor(d).done || {})[t.id]).length;
-      const gname = group('dthumb-' + d, ph.map((p) => ({ path: p, cap: ruDay(d) })));
-      const show = ph.slice(0, 4);
-      return `<div class="card dcard" data-act="day" data-day="${esc(d)}" role="button" tabindex="0">
-        <div class="dhead"><b>${cap(ruDay(d))}, ${esc(ruWd(d))}</b><span>${n ? 'день ' + n : ''}</span></div>
-        ${day ? `<div class="chip"><span class="dot ${esc(day.status || 'ok')}"></span>${esc(day.statusText || STATUS_TXT[day.status] || '')}${tasks.length ? ` · задания ${done}/${tasks.length}` : ''}</div><div class="dsum">${esc(day.summary || '')}</div>` : '<div class="dsum">Разбора ещё нет</div>'}
-        ${show.length ? `<div class="grid">${show.map((p, i) => tile(p, { group: gname, i, more: i === 3 && ph.length > 4 ? ph.length - 4 : 0 })).join('')}</div>` : ''}
-      </div>`;
-    }).join('');
-    return h;
+    return h + dates.slice(0, LIST.diary.n).map(dayCard).join('');
+  }
+  function dayCard(d) {
+    const day = S.days[d]; const ph = photosOf(d);
+    const n = dayNo(d);
+    const tasks = (day && day.tasks) || [];
+    const done = tasks.filter((t) => (checksFor(d).done || {})[t.id]).length;
+    const gname = group('dthumb-' + d, ph.map((p) => ({ path: p, cap: ruDay(d) })));
+    const show = ph.slice(0, 4);
+    return `<div class="card dcard" data-act="day" data-day="${esc(d)}" role="button" tabindex="0">
+      <div class="dhead"><b>${cap(ruDay(d))}, ${esc(ruWd(d))}</b><span>${n ? 'день ' + n : ''}</span></div>
+      ${day ? `<div class="chip"><span class="dot ${esc(day.status || 'ok')}"></span>${esc(day.statusText || STATUS_TXT[day.status] || '')}${tasks.length ? ` · задания ${done}/${tasks.length}` : ''}</div><div class="dsum">${esc(day.summary || '')}</div>` : '<div class="dsum">Разбора ещё нет</div>'}
+      ${show.length ? `<div class="grid">${show.map((p, i) => tile(p, { group: gname, i, more: i === 3 && ph.length > 4 ? ph.length - 4 : 0 })).join('')}</div>` : ''}
+    </div>`;
   }
 
   function viewDiaryDay(d) {
@@ -1620,6 +1716,8 @@ window.Splash = (() => {
     if (day && day.best && I && I.sha[day.best]) return day.best;
     return ph[0] || null;
   }
+  let stripAll = [];
+  const stripFig = (x, i) => `<figure>${tile(x.p, { group: 'strip', i })}<figcaption>${esc(ruShort(x.d))}</figcaption></figure>`;
   function viewGallery() {
     let h = header('Коллаж', 'Как меняется Кракен', true) + netLine();
     const g = S.gallery || {};
@@ -1644,9 +1742,9 @@ window.Splash = (() => {
       h += `<div class="sec">Лучшие кадры <small>· выбирает Claude</small></div><div class="card"><div class="mosaic">${picks.map((p, i) => tile(p.path, { group: gp, i })).join('')}</div>
         <div style="height:14px"></div><button type="button" class="btn soft wide" data-act="collage">${ICON.share}Поделиться коллажем</button></div>`;
     }
-    const strip = dates.slice().reverse().map((d) => ({ d, p: bestOf(d) })).filter((x) => x.p);
-    const gs = group('strip', strip.map((x) => ({ path: x.p, cap: ruDay(x.d) })));
-    h += `<div class="sec">По дням</div><div class="card"><div class="strip">${strip.map((x, i) => `<figure>${tile(x.p, { group: gs, i })}<figcaption>${esc(ruShort(x.d))}</figcaption></figure>`).join('')}</div></div>`;
+    const strip = stripAll = dates.slice().reverse().map((d) => ({ d, p: bestOf(d) })).filter((x) => x.p);
+    group('strip', strip.map((x) => ({ path: x.p, cap: ruDay(x.d) })));
+    h += `<div class="sec">По дням</div><div class="card"><div class="strip">${strip.slice(0, LIST.strip.n).map(stripFig).join('')}</div></div>`;
     return h;
   }
 
@@ -1715,7 +1813,7 @@ window.Splash = (() => {
     lastHtml = html;
     main.innerHTML = html; winMount();
     open.forEach((k) => { const [d, id] = k.split('/'); const el = $(`[data-date="${d}"] [data-task="${CSS.escape(id)}"]`); if (el) el.classList.add('open'); });
-    hydrate(main);
+    hydrate(main); growWatch();
   }
   let pendingRender = false;
   // мягкая перерисовка — после отправки, когда человек ничего не трогает
@@ -1736,11 +1834,11 @@ window.Splash = (() => {
     else if (act === 'toggle' || act === 'expand') {
       const li = t.closest('.task'); const date = t.closest('[data-date]').dataset.date; const id = li.dataset.task;
       if (act === 'expand') { li.classList.toggle('open'); t.setAttribute('aria-expanded', String(li.classList.contains('open'))); return; }
-      const ch = JSON.parse(JSON.stringify(checksFor(date))); ch.done = ch.done || {};
-      if (ch.done[id]) delete ch.done[id]; else ch.done[id] = new Date().toISOString();
-      li.classList.toggle('done', !!ch.done[id]); t.setAttribute('aria-checked', String(!!ch.done[id]));
-      if (ch.done[id] && navigator.vibrate) navigator.vibrate(10);
-      await saveChecks(date, ch);
+      noteSaveAll();
+      const on = !(checksFor(date).done || {})[id];
+      li.classList.toggle('done', on); t.setAttribute('aria-checked', String(on));
+      if (on && navigator.vibrate) navigator.vibrate(10);
+      await saveEdit(date, { done: { [id]: on ? new Date().toISOString() : null } });
       render();
       updateBadge();
     } else if (act === 'day') { scrolls.diary = window.scrollY; diaryDay = t.dataset.day; render(); window.scrollTo(0, 0); }
@@ -1761,19 +1859,32 @@ window.Splash = (() => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.dcard')) { e.preventDefault(); e.target.click(); }
   });
 
-  // заметка: сохраняется сразу на устройстве и через пару секунд уходит в GitHub
-  const noteTm = {};
+  // Заметка: каждая буква — сразу в черновик на устройстве (kraken:draft), через 0,4 с — в очередь, потом в GitHub.
+  // Свернули, закрыли, ушли из поля — в очередь без ожидания. Закрылось раньше — черновик подхватится при запуске.
+  const noteTm = {}, notePend = {};
+  const draft = (d, val) => { const all = store.get('draft', {}); if (val === undefined) delete all[d]; else all[d] = val; if (Object.keys(all).length) store.set('draft', all); else store.del('draft'); };
+  async function noteSave(d) {
+    clearTimeout(noteTm[d]); delete noteTm[d];
+    const val = notePend[d]; if (val === undefined) return;
+    delete notePend[d];
+    await saveEdit(d, { note: val });
+    if (notePend[d] !== undefined) return;   // уже пишут дальше
+    draft(d); const s = $(`[data-saved="${d}"]`); if (s) s.textContent = 'Сохранено';
+  }
+  const noteSaveAll = () => Object.keys(notePend).forEach(noteSave);
+  async function noteRestore() { for (const [d, val] of Object.entries(store.get('draft', {}))) { await saveEdit(d, { note: val }); draft(d); } }
   document.addEventListener('input', (e) => {
     const d = e.target.dataset && e.target.dataset.note; if (!d) return;
-    const val = e.target.value;
-    const ch = JSON.parse(JSON.stringify(checksFor(d))); ch.note = val;
-    // сразу в очередь (на устройстве), отправка — с задержкой
-    clearTimeout(noteTm[d]);
+    notePend[d] = e.target.value; draft(d, e.target.value);
     const s = $(`[data-saved="${d}"]`); if (s) s.textContent = 'Сохраняю…';
-    noteTm[d] = setTimeout(async () => { delete noteTm[d]; await saveChecks(d, ch); const s2 = $(`[data-saved="${d}"]`); if (s2) s2.textContent = 'Сохранено'; }, 400);
+    clearTimeout(noteTm[d]); noteTm[d] = setTimeout(() => noteSave(d), 400);
   });
+  window.addEventListener('pagehide', noteSaveAll);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') noteSaveAll(); });
   document.addEventListener('focusout', (e) => {
-    if (e.target.matches && e.target.matches('textarea[data-note]') && pendingRender) setTimeout(() => { pendingRender = false; render(); }, 50);
+    if (!e.target.matches || !e.target.matches('textarea[data-note]')) return;
+    noteSaveAll();
+    if (pendingRender) setTimeout(() => { pendingRender = false; render(); }, 50);
   });
 
   async function login() {
@@ -1788,7 +1899,7 @@ window.Splash = (() => {
       if (!r.ok) throw new Error('repo ' + r.status);
       store.set('token', token);
       $('#tok').blur();
-      lastHtml = ''; tab = 'today'; render(); toast('Готово!'); refresh(); wxFetch(); wxMove();
+      lastHtml = ''; tab = 'today'; await loadCached(); render(); toast('Готово!'); refresh(); wxFetch(); wxMove();
     } catch (e) {
       token = '';
       err.textContent = e instanceof AuthError ? 'Ключ не подошёл. Скопируйте его из заметки целиком.' : 'Нет связи с GitHub. Проверьте интернет и попробуйте ещё раз.';
@@ -1813,10 +1924,12 @@ window.Splash = (() => {
     }).join('');
     v.classList.add('on');
     document.body.style.overflow = 'hidden';
-    const cnt = () => { const k = Math.round(sl.scrollLeft / (sl.clientWidth || 1)); $('#vcnt').textContent = list.length > 1 ? (k + 1) + ' из ' + list.length : ''; };
+    // грузим то, что на экране, и соседние: в ленте «По дням» фото сотни
+    const pics = $$('.slide [data-img]', sl), near = (k) => { for (let n = k - 1; n <= k + 1; n++) if (pics[n] && !pics[n].dataset.h) { pics[n].dataset.h = '1'; hydrateOne(pics[n]); } };
+    const cnt = () => { const k = Math.round(sl.scrollLeft / (sl.clientWidth || 1)); near(k); $('#vcnt').textContent = list.length > 1 ? (k + 1) + ' из ' + list.length : ''; };
+    near(i);
     sl.onscroll = cnt;
     requestAnimationFrame(() => { sl.scrollLeft = i * sl.clientWidth; cnt(); });
-    $$('.slide [data-img]', sl).forEach((el) => hydrateOne(el));
     $('#vmarks').textContent = v.classList.contains('nomk') ? 'Пометки: выкл' : 'Пометки: вкл';
     $('#vmarks').hidden = !list.some((x) => !x.path.startsWith('q:') && marksOf(x.path));
   }
@@ -1889,11 +2002,12 @@ window.Splash = (() => {
   // restore получает данные прежней версии: незнакомое пропускаем.
   const taskKey = (x) => x.closest('[data-date]').dataset.date + '/' + x.dataset.task;
   window.appScreen = {
-    save: () => ({ tab, day: diaryDay, scrolls, ratio: RATIO, tasks: $$('.task.open').map(taskKey), care: $$('.citem').map((x, i) => x.classList.contains('open') ? i : -1).filter((i) => i >= 0) }),
+    save: () => ({ tab, day: diaryDay, scrolls, list: Object.fromEntries(Object.entries(LIST).map(([k, L]) => [k, L.n])), ratio: RATIO, tasks: $$('.task.open').map(taskKey), care: $$('.citem').map((x, i) => x.classList.contains('open') ? i : -1).filter((i) => i >= 0) }),
     restore: async (s) => {
       if (['today', 'diary', 'gallery', 'plant'].includes(s.tab)) tab = s.tab;
       if (tab === 'diary' && /^\d{4}-\d\d-\d\d$/.test(s.day || '')) diaryDay = s.day;
       Object.assign(scrolls, s.scrolls); Object.assign(RATIO, s.ratio);
+      for (const k in LIST) if (s.list && s.list[k] > LIST[k].n) LIST[k].n = s.list[k];
       await booted;      // сохранённое на устройстве уже на экране
       $$('.task').forEach((x) => { if ((s.tasks || []).includes(taskKey(x))) x.classList.add('open'); });
       $$('.citem').forEach((x, i) => { if ((s.care || []).includes(i)) x.classList.add('open'); });
@@ -2086,7 +2200,7 @@ window.Splash = (() => {
     if (!w || !w.days || !pl || pl.away || !token || !I || !S.online || Date.now() - w.at > 3600000 || Date.now() - store.get('wxSent', 0) < 3 * 3600000) return;
     store.set('wxSent', Date.now());
     try {
-      const path = 'weather.json', today = baliDate(), old = (await getJSON(path).catch(() => null)) || {}, by = {};
+      const path = 'weather.json', today = baliDate(), old = (await getJSON(path).catch((e) => { if (e instanceof SyntaxError) return null; throw e; })) || {}, by = {};
       (old.days || []).forEach((d) => { if (!d.forecast) by[d.date] = d; });
       w.days.forEach((d) => { by[d.date] = Object.assign({ date: d.date, text: wxText(d.code) }, d, d.date >= today ? { forecast: true } : {}); });
       const data = { updated: new Date(w.at).toISOString(), source: 'Open-Meteo: расчёт модели для района, не датчик у Кракена', now: Object.assign({ text: wxText(w.cur.code) }, w.cur), rain24: Math.round(wxRain(w) * 10) / 10, days: Object.values(by).sort((a, b) => a.date < b.date ? -1 : 1).slice(-60) };
@@ -2208,13 +2322,22 @@ window.Splash = (() => {
   let lastRefresh = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || updGoing) return;
-    winTick(); wxFetch(); wxMove();
+    dayTick(); winTick(); wxFetch(); wxMove();
     if (token && Date.now() - lastRefresh > 60000) { lastRefresh = Date.now(); refresh(true).then(updateBadge); }
     else flush();
   });
   window.addEventListener('online', () => { S.online = true; flush(); });
   // раз в 10 минут — свежие данные (вдруг Claude уже написал разбор)
   setInterval(() => { if (token && document.visibilityState === 'visible' && !viewerOpen) refresh(true).then(updateBadge); }, 600000);
+
+  // полночь по Бали: на экране — новый день. Телефон спал — догоним при возвращении
+  let dayShown = baliDate(), dayTm = 0;
+  function dayTick() {
+    if (baliDate() !== dayShown && document.visibilityState === 'visible') { dayShown = baliDate(); renderSoft(); }
+    clearTimeout(dayTm);
+    dayTm = setTimeout(dayTick, Math.min(3600000, 86400000 - (Date.now() + 8 * 3600000) % 86400000 + 200));
+  }
+  dayTick();
 
   // свет за окном меняется со временем: раз в 5 минут — картина и строка погоды, прогноз — не чаще раза в 20 минут
   setInterval(() => { if (document.visibilityState !== 'visible' || viewerOpen || !token) return; wxFetch(); winTick(); if (tab === 'today' && !isBusy()) render(); }, 300000);
