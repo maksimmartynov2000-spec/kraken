@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·39c70323">
+<meta name="app-build" content="2026-12-24·99ef8136">
 <meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1101,7 +1101,7 @@ window.Splash = (() => {
   const blobB64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
   async function blobRaw(sha) {
     const r = await gh('/git/blobs/' + sha, { accept: 'application/vnd.github.raw+json' });
-    if (!r.ok) throw new Error('blob ' + r.status);
+    if (!r.ok) throw new Refused('blob ' + r.status);
     return r.blob();
   }
 
@@ -1247,7 +1247,7 @@ window.Splash = (() => {
         const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', body: JSON.stringify({ message: 'Отметки ' + date, content: b64utf8(JSON.stringify(data, null, 2) + '\n'), branch: BRANCH, sha: sha || undefined }) });
         // пока читали и писали, файл изменился — читаем заново и вносим те же правки
         if ((r.status === 409 || r.status === 422) && n < 6) { await new Promise((res) => setTimeout(res, 250 * n)); continue; }
-        if (!r.ok) throw new Error('put ' + r.status);
+        if (!r.ok) throw new Refused('put ' + r.status);
         sha = (await r.json()).content.sha;
       }
       landed(q.path, sha, date, data);
@@ -1273,35 +1273,35 @@ window.Splash = (() => {
   }
 
   // ================= очередь отправки =================
+  class Refused extends Error {}   // сервер ответил отказом: это остаётся в очереди, остальное отправляем дальше
   let flushing = false, flushTm = 0;
   const flushSoon = (ms) => { clearTimeout(flushTm); flushTm = setTimeout(flush, ms || 300); };
+  async function sendPhoto(q) {
+    const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', timeout: 90000, body: JSON.stringify({ message: 'Фото ' + q.path.slice(7), content: await blobB64(q.blob), branch: BRANCH }) });
+    // фото уходит с устройства, только когда сервер его подтвердил. 422 — возможно, оно там уже есть: спрашиваем
+    const sha = r.ok ? ((await r.json()).content || {}).sha : r.status === 422 ? await currentSha(q.path) : null;
+    if (!sha) throw new Refused('put ' + r.status);
+    landed(q.path, sha, q.date);
+    await idb.put('img', 'f:' + sha, q.blob);
+    const t = await idb.get('img', 't:q:' + q.id); if (t) await idb.put('img', 't:' + sha, t);
+    await unqueue(q); await idb.del('img', 't:q:' + q.id);
+  }
   async function flush() {
     if (flushing || !token) return;
     await loadQueue();
     if (flushing) return;   // пока читали очередь, отправка уже началась
     if (!S.queue.length) { renderNet(); return; }
     flushing = true; renderNet();
-    let changed = false;
+    let changed = false, refused = false;
     try {
       // добавили или отметили что-то, пока отправляли, — уходит этим же заходом
       const tried = new Set(), key = (x) => x.id + '@' + x.at;
       for (let q; (q = S.queue.find((x) => !tried.has(key(x)))); ) {
         tried.add(key(q));
-        if (q.type === 'photo') {
-          const r = await gh('/contents/' + encPath(q.path), { method: 'PUT', timeout: 90000, body: JSON.stringify({ message: 'Фото ' + q.path.slice(7), content: await blobB64(q.blob), branch: BRANCH }) });
-          if (r.ok) {
-            const j = await r.json();
-            const sha = j.content && j.content.sha;
-            if (sha) {
-              landed(q.path, sha, q.date);
-              await idb.put('img', 'f:' + sha, q.blob);
-              const t = await idb.get('img', 't:q:' + q.id); if (t) await idb.put('img', 't:' + sha, t);
-            }
-          } else if (r.status !== 422) throw new Error('put ' + r.status);   // 422 — такой файл уже есть
-          await unqueue(q); await idb.del('img', 't:q:' + q.id); changed = true;
-        } else if (q.type === 'json') { await sendChecks(q); changed = true; }
+        try { await (q.type === 'photo' ? sendPhoto(q) : sendChecks(q)); changed = true; }
+        catch (e) { if (!(e instanceof Refused || e instanceof SyntaxError)) throw e; refused = true; }
       }
-      S.online = !S.part;
+      S.online = !S.part && !refused;
     } catch (e) {
       if (e instanceof AuthError) { flushing = false; authFail(); return; }
       S.online = false;
@@ -1313,7 +1313,7 @@ window.Splash = (() => {
   async function currentSha(path) {
     const r = await gh('/contents/' + encPath(path) + '?ref=' + BRANCH);
     if (r.status === 404) return null;
-    if (!r.ok) throw new Error('sha ' + r.status);
+    if (!r.ok) throw new Refused('sha ' + r.status);
     return (await r.json()).sha;
   }
 
