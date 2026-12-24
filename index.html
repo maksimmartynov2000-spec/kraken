@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·10542be6">
+<meta name="app-build" content="2026-12-24·a990477b">
 <meta name="app-version" content="13">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -2290,13 +2290,22 @@ window.Splash = (() => {
   let lastRefresh = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || updGoing) return;
-    winTick(); wxFetch(); wxMove();
+    dayTick(); winTick(); wxFetch(); wxMove();
     if (token && Date.now() - lastRefresh > 60000) { lastRefresh = Date.now(); refresh(true).then(updateBadge); }
     else flush();
   });
   window.addEventListener('online', () => { S.online = true; flush(); });
   // раз в 10 минут — свежие данные (вдруг Claude уже написал разбор)
   setInterval(() => { if (token && document.visibilityState === 'visible' && !viewerOpen) refresh(true).then(updateBadge); }, 600000);
+
+  // полночь по Бали: на экране — новый день. Телефон спал — догоним при возвращении
+  let dayShown = baliDate(), dayTm = 0;
+  function dayTick() {
+    if (baliDate() !== dayShown && document.visibilityState === 'visible') { dayShown = baliDate(); renderSoft(); }
+    clearTimeout(dayTm);
+    dayTm = setTimeout(dayTick, Math.min(3600000, 86400000 - (Date.now() + 8 * 3600000) % 86400000 + 200));
+  }
+  dayTick();
 
   // свет за окном меняется со временем: раз в 5 минут — картина и строка погоды, прогноз — не чаще раза в 20 минут
   setInterval(() => { if (document.visibilityState !== 'visible' || viewerOpen || !token) return; wxFetch(); winTick(); if (tab === 'today' && !isBusy()) render(); }, 300000);
