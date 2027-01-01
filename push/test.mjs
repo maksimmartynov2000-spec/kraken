@@ -85,7 +85,7 @@ function world() {
       if (m) {
         if (W.files.has(m[1])) return new Response(W.files.get(m[1]), { status: 200 });
         const dir = [...W.files.keys()].filter((k) => k.startsWith(m[1] + '/'));
-        return dir.length ? new Response(JSON.stringify(dir.map((name) => ({ name }))), { status: 200 }) : new Response('{}', { status: 404 });
+        return dir.length ? new Response(JSON.stringify(dir.map((k) => ({ name: k.slice(m[1].length + 1).split('/')[0] }))), { status: 200 }) : new Response('{}', { status: 404 });
       }
       return new Response('{}', { status: 404 });
     }
@@ -129,15 +129,16 @@ const D1 = await device(), D2 = await device();
 
 console.log('Расписание:');
 {
-  const day = '2026-12-16';
-  W.files.set('days/2026-12-15.json', JSON.stringify({ nextPhotos: 'Корни крупно.' }));
+  const day = '2026-12-21';   // понедельник
+  W.files.set('days/2026-12-13.json', JSON.stringify({ nextPhotos: 'Старое.' }));
+  W.files.set('days/2026-12-16.json', JSON.stringify({ nextPhotos: 'Корни крупно.' }));
   W.gh = 0;
   let r = await tick(W.kv, at(day, '08:50'), W.fetch);
   ok(r.skip && W.gh === 0 && !W.pushes.length, '8:50 — ничего, в GitHub не ходит');
   r = await tick(W.kv, at(day, '09:00'), W.fetch);
   ok(W.pushes.length === 2, '9:00, фото нет — напоминание на оба устройства');
   let m = await decrypt(D1, W.pushes[0].body);
-  ok(m.t === 'Пора сфоткать Кракена' && /Корни крупно/.test(m.b) && m.g === 'photo', 'текст напоминания — с тем, что просил Claude вчера');
+  ok(m.t === 'Пора сфоткать Кракена' && /Корни крупно/.test(m.b) && m.g === 'photo', 'текст напоминания — с тем, что просил Claude в последнем разборе, хоть он и был не вчера');
   W.pushes.length = 0; W.gh = 0;
   r = await tick(W.kv, at(day, '09:10'), W.fetch);
   ok(r.skip && W.gh === 0 && !W.pushes.length, '9:10 — повторно не напоминает и в GitHub не ходит');
@@ -154,8 +155,12 @@ console.log('Расписание:');
   ok(r.skip && !W.pushes.length && W.gh === 0, 'повторно не шлёт');
   r = await tick(W.kv, at(day, '23:50'), W.fetch);
   ok(r.skip, 'вечером тихо');
-  // следующий день: фото уже есть к 9:00 — напоминания нет
-  const d2 = '2026-12-17';
+  // остальные дни недели: фото нет, разбора нет — ни напоминания, ни «разбор не пришёл», в GitHub не ходит
+  W.pushes.length = 0; W.gh = 0;
+  for (const d of ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']) for (const hm of ['00:00', '09:00', '11:50', '12:30', '14:00', '23:50']) await tick(W.kv, at(d, hm), W.fetch);
+  ok(!W.pushes.length && W.gh === 0, 'вторник — воскресенье: тихо, в GitHub не ходит');
+  // следующий понедельник: фото уже есть к 9:00 — напоминания нет
+  const d2 = '2026-12-28';
   W.files.set(`photos/${d2}/085000-abcd.jpg`, 'jpg');
   r = await tick(W.kv, at(d2, '09:00'), W.fetch);
   ok(!W.pushes.length, 'фото к 9:00 уже есть — напоминания нет');
@@ -168,15 +173,16 @@ console.log('Расписание:');
   ok(W.pushes.length === 2 && m.t === 'Кракен: разбор не пришёл' && /сделай разбор/.test(m.b) && m.n === undefined && m.g === 'analysis', '14:00, разбора нет — «разбор не пришёл» на оба устройства, цифру не трогает');
   W.pushes.length = 0;
   r = await tick(W.kv, at(d2, '14:10'), W.fetch);
-  ok(!W.pushes.length, 'предупреждение — один раз в день');
+  ok(!W.pushes.length, 'предупреждение — один раз');
   // разбор запоздал до 15:00 — уведомление всё равно придёт
   W.files.set(`days/${d2}.json`, JSON.stringify({ statusText: 'Посажен', tasks: [] }));
   W.goneEndpoints.add(D2.sub.endpoint);
   r = await tick(W.kv, at(d2, '15:00'), W.fetch);
   m = await decrypt(D1, W.pushes[0].body);
-  ok(m.n === 0 && /Заданий на сегодня нет/.test(m.b), 'разбор без заданий — цифра 0 (иконка очищается)');
+  ok(m.n === 0 && /Заданий на неделю нет/.test(m.b), 'разбор без заданий — цифра 0 (иконка очищается)');
   ok(r.analysis.gone === 1 && Object.keys(JSON.parse(await W.kv.get('subs'))).length === 1, 'удалённое устройство (410) забыто');
   ok(bali(at('2026-12-31', '23:59')).date === '2026-12-31' && bali(at('2027-01-01', '00:00')).date === '2027-01-01', 'дата по Бали на стыке суток');
+  ok(bali(at('2027-01-03', '23:59')).weekday === 0 && bali(at('2027-01-04', '00:00')).weekday === 1 && bali(at('2027-01-04', '23:59')).weekday === 1 && bali(at('2027-01-05', '00:00')).weekday === 2, 'понедельник — по времени Бали, а не по UTC');
 }
 
 console.log('Отписка:');
@@ -184,7 +190,7 @@ console.log('Отписка:');
   const r = await handle(W.req('/api/unsubscribe', { device: 'iphone01', token: TOKEN }), W.kv, 0, W.fetch);
   ok(r.status === 200 && Object.keys(JSON.parse(await W.kv.get('subs'))).length === 0, 'устройство отписалось');
   W.pushes.length = 0;
-  const t = await tick(W.kv, at('2026-12-18', '09:00'), W.fetch);
+  const t = await tick(W.kv, at('2027-01-04', '09:00'), W.fetch);
   ok(t.skip && !W.pushes.length, 'подписок нет — ничего не шлёт');
 }
 

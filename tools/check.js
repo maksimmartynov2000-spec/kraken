@@ -975,6 +975,28 @@ async function layoutCheck(page, name, w) {
         ok(a !== b && b.includes('День 3'), `через 5 секунд после полуночи — новый день (${b})`);
         await A.ctx.close();
       },
+      'Разбор раз в неделю, по понедельникам': async (ok) => {
+        // образец — разбор понедельника 4 января 2027; время на устройстве подменяется
+        const mon = '2027-01-04', shift = (x) => x.split(y).join(mon), old = {};
+        for (const [k, v] of Object.entries(files)) old[shift(k)] = Buffer.isBuffer(v) ? v : JSON.parse(shift(JSON.stringify(v)));
+        const look = async (time, more, shot) => {
+          const A = await newPage(browser, makeRepo({ ...old, ...more }), phone); await A.page.clock.setFixedTime(new Date(time + ':00+08:00')); await login(A.page, url);
+          const r = await A.page.evaluate(() => ({ when: (document.querySelector('.banner.info') || {}).textContent || '', empty: (document.querySelector('.empty') || {}).textContent || '', label: (document.querySelector('.when') || {}).textContent || '', tasks: document.querySelectorAll('.task').length }));
+          if (shot) await A.page.screenshot({ path: path.join(WORK, shot + '.png'), fullPage: true });
+          await A.ctx.close(); return r;
+        };
+        const pic = (d) => ({ [`photos/${d}/090000-ab9c.jpg`]: Object.values(old).find(Buffer.isBuffer) });
+        let a = await look('2027-01-04T18:00');
+        ok(!a.when && !a.label && a.tasks === 3, 'понедельник после разбора — задания без лишних подписей');
+        for (const t of ['2027-01-05T00:01', '2027-01-08T10:00', '2027-01-10T23:59']) {
+          a = await look(t, {}, t.includes('08T') && 'week-fri');
+          ok(/^Следующий разбор — в понедельник, 11 января, около 12:00/.test(a.when) && /не обязательно/.test(a.empty) && a.label === 'Разбор от 4 января' && a.tasks === 3, `${t.replace('T', ' ')} — задания на месте, разбор в понедельник 11 января`);
+        }
+        a = await look('2027-01-11T09:00', {}, 'week-mon'); ok(/^Разбор — сегодня около 12:00\. Сфоткайте/.test(a.when) && /Лучше 2–4 снимка/.test(a.empty), 'понедельник утром — просит фото');
+        a = await look('2027-01-11T09:30', pic('2027-01-11')); ok(/Фото уже есть ✓/.test(a.when), 'понедельник, фото есть — ✓');
+        a = await look('2027-01-11T12:05', pic('2027-01-11')); ok(/Claude смотрит сегодняшние фото/.test(a.when), 'понедельник, 12:05 — Claude смотрит фото');
+        a = await look('2027-01-11T15:00'); ok(/Сегодня фото ещё нет/.test(a.when), 'понедельник, фото так и нет — подсказка');
+      },
       'Стёртая копия приложения': async (ok) => {
         const r = makeRepo(files), A = await newPage(browser, r, { ...phone, serviceWorkers: 'allow' }); await login(A.page, url);
         await A.page.waitForFunction(() => !!navigator.serviceWorker.controller);
