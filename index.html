@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·e4ae60b8">
-<meta name="app-version" content="13">
+<meta name="app-build" content="2027-01-01·7fae4389">
+<meta name="app-version" content="14">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5ebdc" media="(prefers-color-scheme: light)">
@@ -1001,7 +1001,8 @@ window.Splash = (() => {
   const BRANCH = 'main';
   const API = (window.KRAKEN_API || 'https://api.github.com') + '/repos/' + OWNER + '/' + REPO;
   const TZ = 'Asia/Makassar';        // Бали, UTC+8 без перевода часов
-  const ANALYSIS = [11, 53];         // ежедневный разбор Claude по расписанию
+  const ANALYSIS = [11, 53];         // разбор Claude по расписанию: раз в неделю…
+  const REVIEW_DAY = 1;              // …по понедельникам (0 — воскресенье)
   const MAX_SIDE = 1600;             // фото сжимаются до этой стороны
   const NS = 'kraken:';
 
@@ -1060,6 +1061,7 @@ window.Splash = (() => {
   const ruShort = (s) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, day: 'numeric', month: 'short' }).format(dt(s)).replace('.', '');
   const ruWd = (s) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, weekday: 'short' }).format(dt(s));
   const dayPlus = (s, k) => baliDate(new Date(+dt(s) + k * 86400000));
+  const reviewOn = (s) => dayPlus(s, (REVIEW_DAY - dt(s).getUTCDay() + 7) % 7);   // ближайший понедельник, считая и этот день
   const daysBetween = (a, b) => Math.round((dt(b) - dt(a)) / 86400000);
   const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
   const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
@@ -1619,13 +1621,15 @@ window.Splash = (() => {
     if (!S.loaded) return h + '<div class="card"><p class="muted">Загружаю…</p></div>';
 
     // когда следующий разбор
-    const todayPhotos = photosOf(today);
+    const todayPhotos = photosOf(today), review = reviewOn(today);
     let when = '';
-    if (D !== today) {
+    if (D !== today && review !== today) {
+      when = `Следующий разбор — в понедельник, ${ruDay(review)}, около 12:00. Фото лучше сделать утром в тот же день.`;
+    } else if (D !== today) {
       const before = baliMinutes() < ANALYSIS[0] * 60 + ANALYSIS[1];
       when = before
-        ? `Следующий разбор — сегодня около 12:00. ${todayPhotos.length ? 'Фото уже есть ✓' : 'Сфоткайте Кракена до этого времени.'}`
-        : (todayPhotos.length ? 'Claude смотрит сегодняшние фото — разбор появится здесь, обычно к 12:30.' : 'Сегодня фото ещё нет — сфоткайте, Claude посмотрит при следующем разборе.');
+        ? `Разбор — сегодня около 12:00. ${todayPhotos.length ? 'Фото уже есть ✓' : 'Сфоткайте Кракена до этого времени.'}`
+        : (todayPhotos.length ? 'Claude смотрит сегодняшние фото — разбор появится здесь, обычно к 12:30.' : 'Сегодня фото ещё нет. Сфоткайте, Claude посмотрит при следующем разборе.');
     }
     if (day) {
       const label = D === today ? '' : `<div class="when">Разбор от ${ruDay(D)}</div>`;
@@ -1635,7 +1639,7 @@ window.Splash = (() => {
     }
 
     if (pushState() === 'off' && !store.get('pushHide', false)) {
-      h += `<div class="card"><h2>Уведомления</h2><p>Напомню сфоткать Кракена в 9:00, если фото ещё нет, и скажу, когда разбор готов. На иконке — сколько заданий осталось.</p>
+      h += `<div class="card"><h2>Уведомления</h2><p>Напомню сфоткать Кракена в понедельник в 9:00, если фото ещё нет, и скажу, когда разбор готов. На иконке — сколько заданий осталось.</p>
         <div class="btns"><button type="button" class="btn" data-act="push-on">Включить</button><button type="button" class="btn ghost" data-act="push-hide">Не сейчас</button></div></div>`;
     }
 
@@ -1645,7 +1649,7 @@ window.Splash = (() => {
     const gname = group('today', todayPhotos.map((p) => ({ path: p, cap: 'Сегодня' })));
     cols.push(`<div class="card"><div class="dhead"><h2 style="margin:0">Фото дня</h2><span>${todayPhotos.length ? todayPhotos.length + ' ' + plural(todayPhotos.length, 'фото', 'фото', 'фото') : ''}</span></div>
       <div style="height:10px"></div>
-      ${todayPhotos.length ? `<div class="grid">${todayPhotos.map((p, i) => tile(p, { group: gname, i, sent: !p.startsWith('q:') })).join('')}</div><div style="height:12px"></div>` : '<p class="empty">Сегодня фото ещё нет. Лучше 2–4 снимка при дневном свете: общий вид сбоку, сверху и то, о чём просил Claude.</p>'}
+      ${todayPhotos.length ? `<div class="grid">${todayPhotos.map((p, i) => tile(p, { group: gname, i, sent: !p.startsWith('q:') })).join('')}</div><div style="height:12px"></div>` : `<p class="empty">${review === today ? 'Сегодня фото ещё нет. Лучше 2–4 снимка при дневном свете: общий вид сбоку, сверху и то, о чём просил Claude.' : 'Сегодня снимать не обязательно: разбор в понедельник. Заметили что-то необычное — сфоткайте, а если срочно, напишите Claude «сделай разбор».'}</p>`}
       <div class="btns"><button type="button" class="btn" data-act="cam">${ICON.cam}Сфоткать</button><button type="button" class="btn soft" data-act="gal">${ICON.pics}Из галереи</button></div>
       ${day && day.nextPhotos ? `<p class="hint"><b>Что сфоткать:</b> ${esc(day.nextPhotos)}</p>` : ''}
     </div>`);
@@ -2134,7 +2138,7 @@ window.Splash = (() => {
   // ================= погода =================
   // Место — по геопозиции телефона (спрашивает iPhone, после нажатия кнопки), округляется примерно до 5 км, хранится только
   // на устройстве и уходит только в Open-Meteo. Прогноз (замер, часы, дни, восход и закат) — в kraken:wx: по нему и вид за окном.
-  // Для ежедневного разбора сводка по дням — без места — раз в 3 часа записывается в kraken-data/weather.json.
+  // Для разбора сводка по дням за неделю — без места — раз в 3 часа записывается в kraken-data/weather.json.
   const WX_API = window.KRAKEN_WX || 'https://api.open-meteo.com/v1/forecast';
   const GEO = 'geolocation' in navigator;
   const WX_ICON = '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4" fill="#f2ac2f"/><path d="M9 2.5v1.2M2.5 9h1.2M4.4 4.4l.9.9M13.6 4.4l-.9.9" stroke="#e59a1f" stroke-width="1.6" stroke-linecap="round"/><path d="M8.5 19.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.3 3.4 3.4 0 0 1-.6 6.7z" fill="#8fb4c4"/></svg>';
@@ -2227,7 +2231,7 @@ window.Splash = (() => {
 
   // ================= уведомления и цифра на иконке =================
   // Сервер kraken-push (папка push/, Cloudflare Worker) раз в 10 минут смотрит в kraken-data и шлёт уведомления:
-  // в 9:00 — если за сегодня нет фото, после разбора в 11:53 — «разбор готов» с числом заданий на иконке.
+  // по понедельникам в 9:00 — если за сегодня нет фото, после разбора в 11:53 — «разбор готов» с числом заданий на иконке.
   // На iPhone уведомления работают только у приложения, открытого с экрана «Домой» (iOS 16.4+).
   const PUSH_API = window.KRAKEN_PUSH || 'https://kraken-push.maksimmartynov2000.workers.dev';
   const PU = { busy: false };

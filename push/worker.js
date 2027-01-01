@@ -1,9 +1,11 @@
 // «Kraken push» — Cloudflare Worker: уведомления и цифра на иконке приложения Kraken.
 //
 // Раз в 10 минут (cron) смотрит в закрытый репозиторий kraken-data на GitHub:
-//   • с 9:00 по Бали, если за сегодня ещё нет фото, — напоминание «Пора сфоткать Кракена» (раз в день);
-//   • с 11:50, как только появился days/<сегодня>.json, — «Разбор готов» и число невыполненных заданий на иконке (раз в день).
-//   • если к 14:00 разбора нет (кончились лимиты Claude, сбой) — «Разбор сегодня не пришёл» (раз в день); пришёл позже — «Разбор готов» как обычно.
+// Разбор раз в неделю, по понедельникам (решение владельца 01.01.2027, было: каждый день). В остальные дни сервер молчит.
+// В понедельник:
+//   • с 9:00 по Бали, если за сегодня ещё нет фото, — напоминание «Пора сфоткать Кракена» (один раз);
+//   • с 11:50, как только появился days/<сегодня>.json, — «Разбор готов» и число невыполненных заданий на иконке (один раз);
+//   • если к 14:00 разбора нет (кончились лимиты Claude, сбой) — «Разбор не пришёл» (один раз); пришёл в тот же день позже — «Разбор готов» как обычно.
 // Пока на сегодня всё отправлено, в GitHub не ходит.
 //
 // Хранилище — KV (привязка KV): подписки устройств, ключ GitHub (присылает приложение при включении уведомлений,
@@ -16,6 +18,7 @@ const REPO = 'kraken-data';
 const GH = `https://api.github.com/repos/${OWNER}/${REPO}`;
 const ORIGINS = ['https://maksimmartynov2000-spec.github.io'];
 export const SUBJECT = 'https://kraken-push.maksimmartynov2000.workers.dev';
+const REVIEW_DAY = 1;              // понедельник: 0 — воскресенье … 6 — суббота
 const REMIND_AT = 9 * 60;          // 9:00 по Бали — напоминание про фото
 const ANALYSIS_AT = 11 * 60 + 50;  // разбор Claude — в 11:53, начинаем смотреть с 11:50
 const MISSED_AT = 14 * 60;        // к 14:00 разбора нет — предупредить (решение владельца 19.12.2026)
@@ -24,9 +27,8 @@ const MAX_DEVICES = 6;
 // ---------- время по Бали (UTC+8, без перевода часов) ----------
 export function bali(now) {
   const d = new Date(now + 8 * 3600_000);
-  return { date: d.toISOString().slice(0, 10), minutes: d.getUTCHours() * 60 + d.getUTCMinutes() };
+  return { date: d.toISOString().slice(0, 10), minutes: d.getUTCHours() * 60 + d.getUTCMinutes(), weekday: d.getUTCDay() };
 }
-const prevDate = (date) => new Date(Date.parse(date + 'T00:00:00Z') - 86400_000).toISOString().slice(0, 10);
 
 // ---------- KV ----------
 async function getJson(kv, key) {
@@ -66,6 +68,12 @@ async function ghJson(token, path, fetchFn) {
   if (!r.ok) throw new Error('github ' + r.status);
   return JSON.parse(await r.text());
 }
+// последний разбор до этой даты: неделю назад или тот, что Claude сделал по просьбе между понедельниками
+async function lastDay(token, date, fetchFn) {
+  const list = (await ghJson(token, '/contents/days', fetchFn)) || [];
+  const name = list.map((x) => x.name).filter((n) => /^\d{4}-\d\d-\d\d\.json$/.test(n) && n < date).sort().pop();
+  return name ? ghJson(token, '/contents/days/' + name, fetchFn) : null;
+}
 // ключ подходит, если открывает kraken-data
 async function tokenOk(kv, token, fetchFn) {
   if (typeof token !== 'string' || !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)) return false;
@@ -96,7 +104,8 @@ async function sendAll(kv, msg, now, fetchFn, only) {
 
 // то, что делает cron; now и fetchFn — снаружи, чтобы проверять
 export async function tick(kv, now, fetchFn) {
-  const { date, minutes } = bali(now);
+  const { date, minutes, weekday } = bali(now);
+  if (weekday !== REVIEW_DAY) return { skip: true };
   const st = (await getJson(kv, 'state')) || {};
   const wantRemind = st.reminded !== date && minutes >= REMIND_AT && minutes < ANALYSIS_AT + 3;
   const wantAnalysis = st.notified !== date && minutes >= ANALYSIS_AT;
@@ -113,7 +122,7 @@ export async function tick(kv, now, fetchFn) {
       const done = checks.done || {};
       const left = (day.tasks || []).filter((t) => !done[t.id]);
       const head = day.statusText || 'Разбор готов';
-      const body = left.length ? `${head}. Заданий: ${left.length} — первое: ${left[0].title}` : `${head}. Заданий на сегодня нет.`;
+      const body = left.length ? `${head}. Заданий: ${left.length} — первое: ${left[0].title}` : `${head}. Заданий на неделю нет.`;
       out.analysis = await sendAll(kv, { title: 'Кракен: разбор готов', body, badge: left.length, tag: 'analysis' }, now, fetchFn);
       st.notified = date;
       st.reminded = date;   // разбор пришёл — напоминание уже ни к чему
@@ -125,7 +134,7 @@ export async function tick(kv, now, fetchFn) {
   if (wantRemind && st.reminded !== date) {
     const r = await gh(token, `/contents/photos/${date}`, fetchFn);
     if (r.status === 404) {
-      const prev = await ghJson(token, `/contents/days/${prevDate(date)}.json`, fetchFn).catch(() => null);
+      const prev = await lastDay(token, date, fetchFn).catch(() => null);
       const what = prev && prev.nextPhotos ? ' ' + prev.nextPhotos : ' Общий вид сбоку и сверху при дневном свете.';
       out.remind = await sendAll(kv, { title: 'Пора сфоткать Кракена', body: 'Claude посмотрит фото в 11:53.' + what, tag: 'photo' }, now, fetchFn);
     } else if (!r.ok) throw new Error('github ' + r.status);
@@ -178,7 +187,7 @@ export async function handle(req, kv, now, fetchFn) {
   if (url.pathname === '/api/status') return json(req, 200, { here: !!subs[body.device], devices: Object.keys(subs).length });
   if (url.pathname === '/api/test') {
     if (!subs[body.device]) return json(req, 404, { error: 'not subscribed' });
-    const r = await sendAll(kv, { title: 'Kraken: проверка', body: 'Уведомления работают. Напомню про фото в 9:00 и скажу, когда разбор готов.', tag: 'test' }, now, fetchFn, body.device);
+    const r = await sendAll(kv, { title: 'Kraken: проверка', body: 'Уведомления работают. Напомню про фото в понедельник в 9:00 и скажу, когда разбор готов.', tag: 'test' }, now, fetchFn, body.device);
     return json(req, 200, { ok: r.sent === 1, ...r });
   }
   return json(req, 404, { error: 'not found' });
